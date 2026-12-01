@@ -33,15 +33,18 @@ export default function Free() {
 
   async function submit(e) {
     e.preventDefault();
+    // 2026-12-01: 체크표는 이메일 없이 바로 받는다. 이메일은 「새 체크표 알림」을 고른 분만 (선택)
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-    setErr({ email: !ok, agree: !agree });
-    if (!ok || !agree || !picked.length) return;
+    if (news) { setErr({ email: !ok, agree: !agree }); if (!ok || !agree) return; } else setErr({});
+    if (!picked.length) return;
     setPhase('sending');
     const names = picked.map((k) => SHEETS[k].name);
-    await sendForm(`[체크표 받기] ${names.join(', ')} · ${stage == null ? '단계 안 고름' : STAGE_SHORT[stage]}`, {
-      email: email.trim(), replyto: email.trim(),
-      message: `고른 체크표: ${names.join(' · ')}\n단계: ${stage == null ? '—' : STAGE_SHORT[stage]}\n새 자료 알림: ${news ? '받겠다고 함' : '받지 않음'}\n진단 점수대: ${fromCheck && fromCheck.lv != null ? `${LEVELS[fromCheck.lv][0]} (${fromCheck.total}점)` : '— (진단 안 함)'}`,
-    });
+    if (news) {
+      await sendForm(`[체크표 알림 신청] ${names.join(', ')} · ${stage == null ? '단계 안 고름' : STAGE_SHORT[stage]}`, {
+        email: email.trim(), replyto: email.trim(),
+        message: `새 체크표 알림을 받겠다는 신청입니다.\n받은 체크표: ${names.join(' · ')}\n단계: ${stage == null ? '—' : STAGE_SHORT[stage]}\n진단 점수대: ${fromCheck && fromCheck.lv != null ? `${LEVELS[fromCheck.lv][0]} (${fromCheck.total}점)` : '— (진단 안 함)'}\n\n수집 동의: 새 체크표 알림 목적, 1년 보관`,
+      });
+    }
     trackEvent('free_submit', { sheets: picked.length, stage: stage == null ? '(안 고름)' : STAGE_SHORT[stage], news });
     setPhase('done');   // 메일 알림이 실패해도 방문자는 바로 받는다
   }
@@ -60,23 +63,25 @@ export default function Free() {
       <div className="rise">
         <p className="eyebrow">무료 자료</p>
         <h1>출력해서 바로 쓰는<br />스타트업 경영 한 장</h1>
-        <p className="lead">블로그 글에서 쓰던 표를 한 장짜리로 정리했습니다. 이메일을 적으면 바로 내려받을 수 있습니다.</p>
+        <p className="lead">블로그 글에서 쓰던 표를 한 장짜리로 정리했습니다. 이메일 없이 바로 내려받을 수 있습니다.</p>
       </div>
       {phase !== 'done' ? <>
         <div className="cards">{main.map(card)}</div>
         {more.length > 0 && <details className="more"><summary>사업자가 있거나 투자·B2B 를 준비하는 분께 {more.length}종 더</summary><div className="cards">{more.map(card)}</div></details>}
         <form className="form" onSubmit={submit} noValidate>
-          <div className="field"><label htmlFor="free-email">이메일<span className="req">필수</span></label>
-            <input type="email" id="free-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
-            {err.email && <p className="hint-err">이메일을 확인해 주세요.</p>}</div>
           <div className="field"><label>지금 단계<span className="opt">선택</span></label>
             <div className="seg">{STAGE_SHORT.map((s, k) => <button type="button" key={s} className={stage === k ? 'on' : ''} onClick={() => setStage(k)}>{s}</button>)}</div>
             {fromCheck && <p className="small muted" style={{ marginTop: 6 }}>진단에서 고른 단계가 미리 채워져 있습니다.</p>}</div>
           <div className="field">
-            <label className="consent"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span><b>체크표를 받으려고 이메일을 적는 데 동의합니다</b><span className="req">필수</span></span></label>
-            <p className="consent-text">이메일과 단계는 체크표를 보낸 기록으로만 씁니다. 수드(SOOD) 외에는 쓰지 않고, 1년 뒤 지우거나 요청하시면 바로 지웁니다. 동의하지 않으셔도 체크표 내용은 블로그 글에서 보실 수 있습니다.</p>
-            {err.agree && <p className="hint-err">동의에 체크해 주세요.</p>}
-            <label className="consent"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>새 체크표가 나오면 이메일로 알려 주세요<span className="opt">선택</span></span></label>
+            <label className="consent"><input type="checkbox" checked={news} onChange={(e) => { setNews(e.target.checked); setErr({}); }} /><span>새 체크표가 나오면 이메일로 알려 주세요<span className="opt">선택</span></span></label>
+            {news && <>
+              <div className="field" style={{ marginTop: 10 }}><label htmlFor="free-email">알림 받을 이메일</label>
+                <input type="email" id="free-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+                {err.email && <p className="hint-err">이메일을 확인해 주세요.</p>}</div>
+              <label className="consent"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span><b>새 체크표 알림을 받으려고 이메일을 적는 데 동의합니다</b></span></label>
+              <p className="consent-text">모으는 것: 이메일, 고른 단계, 받은 체크표, (진단을 했다면) 진단 점수대. 쓰는 곳: 새 체크표가 나왔을 때 알림을 보내는 데만 씁니다. 수드(SOOD) 외에는 쓰지 않고, 1년 뒤 지우거나 요청하시면 바로 지웁니다. 동의하지 않으셔도 체크표는 지금 그대로 받으실 수 있습니다.</p>
+              {err.agree && <p className="hint-err">동의에 체크해 주세요.</p>}
+            </>}
           </div>
           <button type="submit" className="button primary block" disabled={!picked.length || phase === 'sending'}>{phase === 'sending' ? '준비하는 중…' : `체크표 받기 (${picked.length}종)`}</button>
         </form>

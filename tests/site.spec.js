@@ -368,18 +368,26 @@ test('글 끝 질문 하나 → 진단이 2번부터 이어지고, 표가 있는
   await expect(page.locator('.pen .q')).toContainText('가격');
 });
 
-test('체크표 받기: 진단 추천표가 먼저, 동의 필수, 접수 뒤 PDF 가 실제로 받아진다', async ({ page, request }) => {
+// 2026-12-01: 체크표는 이메일 없이 바로. 이메일은 「새 체크표 알림」을 고른 분만, 그때만 동의 필수
+test('체크표 받기: 이메일 없이 바로 PDF, 알림을 고르면 이메일·동의 필수', async ({ page, request }) => {
   const sent = await fakeForms(page);
   await page.goto('/free?pick=deck');
   await expect(page.locator('.card').first()).toContainText('피치덱 12항목 체크표');
   await expect(page.locator('.card.sel')).toHaveCount(1);
+  await expect(page.locator('#free-email')).toHaveCount(0);
+  await page.getByRole('button', { name: /체크표 받기/ }).click();
+  await expect(page.locator('.dl a')).toHaveCount(1);
+  expect(sent.length).toBe(0);
+  // 알림을 고르면 이메일·동의를 받는다
+  await page.goto('/free?pick=deck');
+  await page.locator('.consent input').first().check();
   await page.locator('#free-email').fill('test@example.com');
   await page.getByRole('button', { name: /체크표 받기/ }).click();
   await expect(page.locator('.hint-err')).toHaveText('동의에 체크해 주세요.');
-  await page.locator('.consent input').first().check();
+  await page.locator('.consent input').nth(1).check();
   await page.getByRole('button', { name: /체크표 받기/ }).click();
   await expect(page.locator('.dl a')).toHaveCount(1);
-  expect(sent[0].subject).toContain('[체크표 받기]');
+  expect(sent[0].subject).toContain('[체크표 알림 신청]');
   const href = await page.locator('.dl a').getAttribute('href');
   const res = await request.get(href);
   expect(res.status()).toBe(200);
@@ -472,14 +480,16 @@ test('사례: 홈 첫 화면 다음과 상담 페이지 위에 익명 사례·�
   await expect(page.locator('#product')).toHaveValue('사례 모집');
 });
 
-// 2026-11-12 지시서 v3 4단계: 첫 화면 주 단추는 초기 상담 하나(상품이 골라짐), 진단은 글씨 안내, 경력 한 줄, 사진·빈 목소리 자리 없음
-test('홈 첫 화면: 경력 한 줄과 초기 상담 단추 하나, 진단은 글씨 안내', async ({ page }) => {
+// 2026-11-12 지시서 v3 4단계: 첫 화면 주 단추는 초기 상담(상품이 골라짐), 경력 한 줄, 사진·빈 목소리 자리 없음
+// 2026-12-01: 3분 진단을 초기 상담 옆 두 번째 단추로 다시 올림 (11월 진단 시작 4명)
+test('홈 첫 화면: 경력 한 줄, 초기 상담 단추와 3분 진단 단추', async ({ page }) => {
   await page.goto('/');
   const hero = page.locator('.hero');
   await expect(hero.locator('.hero-career')).toContainText('인터랙티비 대표이사 19년');
-  await expect(hero.locator('.actions .button')).toHaveCount(1);
+  await expect(hero.locator('.actions .button')).toHaveCount(2);
+  await expect(hero.locator('.actions .button').first()).toHaveText(/초기 상담 30분 신청/);
   await expect(hero.locator('audio, .hero-hand')).toHaveCount(0);
-  await expect(hero.locator('a[href="/check"]')).toBeVisible();
+  await expect(hero.locator('.actions a[href="/check"]')).toBeVisible();
   await hero.getByRole('link', { name: '초기 상담 30분 신청' }).click();
   await expect(page).toHaveURL(/consulting#contact/);
   await expect(page.locator('#product')).toHaveValue('초기 상담 30분');

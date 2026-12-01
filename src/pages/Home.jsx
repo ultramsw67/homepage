@@ -6,6 +6,7 @@ import { COLUMN_TOTAL } from '../lib/columns';
 import PostCard from '../components/PostCard';
 import CaseBlock from '../components/CaseBlock';
 import { Arrow, Down } from '../components/Icons';
+import { trackEvent } from '../lib/analytics';
 
 export default function Home() {
   const [posts, setPosts] = useState([]);
@@ -37,11 +38,12 @@ export default function Home() {
               사업모델, 숫자, 자금 가운데 지금 제일 급한 것 하나부터 같이 봅니다.
               대기업 기획실에서 사업성을 따졌습니다. 직접 창업해 투자를 받아 키우고 매각까지 해 본 경험으로 자문합니다.
             </p>
-            {/* 2026-11-12: 첫 행동은 자문 문의 — 진단은 작은 글씨 안내로 내림 */}
+            {/* 2026-12-01: 11월 진단 시작 4명 → 진단을 첫 화면 단추로 다시 올림(초기 상담 옆). 이름·연락처 없이 3분 */}
             <div className="actions rise d4">
               <Link className="button primary" to="/consulting#contact" state={{ product: '초기 상담 30분' }}>초기 상담 30분 신청<Arrow /></Link>
+              <Link className="button ghost" to="/check" onClick={() => trackEvent('home_to_check')}>3분 진단 해 보기<Arrow /></Link>
             </div>
-            <p className="note rise d4" style={{ marginTop: 12, fontSize: 14, color: 'var(--muted)' }}>먼저 내 단계를 보고 싶으시면 <Link className="text-link" to="/check">3분 진단<Arrow /></Link></p>
+            <p className="note rise d4" style={{ marginTop: 12, fontSize: 14, color: 'var(--muted)' }}>3분 진단은 질문 10개 · 이름·연락처 없이 바로 시작합니다.</p>
             {profile.voiceIntro && (
               <div className="hero-voice rise d5">
                 <p>문성운 소개, 약 1분 · 얼굴 없이 목소리만</p>

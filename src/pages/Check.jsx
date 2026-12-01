@@ -446,8 +446,7 @@ export default function Check() {
           <p className="eyebrow">진단 결과 · {STAGE_SHORT[S.stage]} 단계</p>
           <h1 className="sr-only">3분 진단 결과</h1>
           <Result ans={S.ans} stage={S.stage} titles={titles} />
-          <Letter base={{ v: 1, st: S.stage, a: S.ans.slice(), q: ns ? ns.i : -1, h: [] }} />
-          <MailMe ans={S.ans} stage={S.stage} />
+          {/* 2026-12-01: 11월 진단 완료 3명 → 체크표 0명. 이메일 없는 양식 받기를 결과 바로 아래로 올림 */}
           <div className="blk">
             <h2>이 결과로 할 수 있는 것</h2>
             <div className="ladder">
@@ -458,6 +457,10 @@ export default function Check() {
               <div><p className="step">③ 자문 문의 · 초기 상담 30분은 보수를 받지 않습니다</p>
                 <Link className="button ghost block" to="/consulting#contact" state={{ message: memo }} onClick={() => trackEvent('check_to_consult')}>이 결과로 자문 문의하기</Link></div>
             </div>
+          </div>
+          <Letter base={{ v: 1, st: S.stage, a: S.ans.slice(), q: ns ? ns.i : -1, h: [] }} />
+          <MailMe ans={S.ans} stage={S.stage} />
+          <div className="blk">
             <div className="minor"><button type="button" className="textlink" onClick={() => setS({ step: 'start', stage: null, ans: Array(10).fill(null), order: [], pos: 0 })}>처음부터 다시 하기</button></div>
           </div>
         </div>
