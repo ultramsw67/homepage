@@ -89,7 +89,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 사례·후기 모집: 첫 화면 다음, '지금 어디쯤인가요?'보다 위 (2026-11-12 지시서 v3 3단계) */}
+      {/* 익명 사례: 첫 화면 다음, '지금 어디쯤인가요?'보다 위 (2026-11-12 지시서 v3 3단계) */}
       <section className="section band" id="cases">
         <div className="wrap">
           <CaseBlock />

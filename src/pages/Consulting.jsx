@@ -7,8 +7,8 @@ import { Link } from 'react-router-dom';
 import CaseBlock from '../components/CaseBlock';
 
 const ENDPOINT = 'https://api.web3forms.com/submit';
-// 서식 '원하시는 상품' 목록: 상품 네 단 + 사례 모집 (2026-11-12, 지시서 v3 2단계)
-const PRODUCTS = [...offers.map((o) => o.name), '사례 모집'];
+// 서식 '원하시는 상품' 목록: 상품 네 단 (2026-12-03 사례 모집 항목 삭제)
+const PRODUCTS = offers.map((o) => o.name);
 const STAGES = ['아이디어', '준비 중', '출시·매출 발생'];
 
 function mailtoLink(data) {
@@ -100,9 +100,9 @@ export default function Consulting() {
           </div>
         </header>
 
-        {/* 사례·후기: 제목과 상품 칸 사이 (지시서 v3 3단계) */}
+        {/* 익명 사례: 제목과 상품 칸 사이 (지시서 v3 3단계) */}
         <section className="section" id="cases">
-          <CaseBlock onRecruit={() => pickProduct('사례 모집')} />
+          <CaseBlock />
           {/* 지시서 v3 8단계: 상담 페이지에서 링크드인 경력으로 가는 길 (9단계 링크드인 소개와 맞춤) */}
           <p className="muted small linkedin-line">경력은 <a href={profile.linkedin} target="_blank" rel="noreferrer">링크드인</a>에서 확인하실 수 있습니다.</p>
         </section>

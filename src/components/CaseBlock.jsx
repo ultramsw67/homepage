@@ -1,10 +1,8 @@
-import { Link } from 'react-router-dom';
-import { caseCards, recruit } from '../lib/site';
-import { Arrow } from './Icons';
+import { caseCards } from '../lib/site';
 
-// 익명 사례 네 장 + 후기 모집 안내 (2026-11-12, 지시서 v3 3단계). 홈(첫 화면 다음)과 상담 페이지(제목과 상품 칸 사이)에 같이 쓴다.
-// onRecruit 가 있으면 같은 페이지 서식으로(상담 페이지), 없으면 상담 페이지 서식으로 '사례 모집'을 골라 보낸다(홈).
-export default function CaseBlock({ onRecruit }) {
+// 익명 사례 네 장 (2026-11-12, 지시서 v3 3단계). 홈(첫 화면 다음)과 상담 페이지(제목과 상품 칸 사이)에 같이 쓴다.
+// 2026-12-03: 후기 모집 칸(첫 1회 보수 절반) 삭제 — 실익 없고 신뢰·금액 표기 원칙과 어긋남. 후기는 실제 고객이 생기면 할인 없이 받아 이 자리에.
+export default function CaseBlock() {
   return (
     <>
       <div className="section-head">
@@ -19,19 +17,6 @@ export default function CaseBlock({ onRecruit }) {
             <p className="tagline">결과: {c.result}</p>
           </div>
         ))}
-      </div>
-      <div className="entry-offer case-recruit">
-        <div>
-          <p className="eyebrow">후기 모집</p>
-          <h3>{recruit.title}</h3>
-          <p>{recruit.body}</p>
-        </div>
-        <div className="offer-side">
-          {onRecruit
-            ? <a className="button primary block" href="#contact" onClick={onRecruit}>사례 모집으로 요청하기<Arrow /></a>
-            : <Link className="button primary block" to="/consulting#contact" state={{ product: '사례 모집' }}>사례 모집으로 요청하기<Arrow /></Link>}
-          <p className="small">{recruit.note}</p>
-        </div>
       </div>
     </>
   );
