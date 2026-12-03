@@ -108,7 +108,7 @@ html.js #root > .page { display: none; }
 .hero-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink); padding: 7px 15px; border: 1px solid var(--line); border-radius: 0; background: var(--white); margin: 0; letter-spacing: 0; }
 .hero-eyebrow .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none; }
 .nw { white-space: nowrap; }
-.hero h1 { margin-top: 26px; font-size: clamp(32px, 4.1vw, 56px); font-weight: 700; letter-spacing: -.03em; line-height: 1.16; }
+.hero h1 { margin-top: 26px; font-size: clamp(28px, 3.4vw, 46px); font-weight: 700; letter-spacing: -.03em; line-height: 1.16; }
 .hero .lead { margin-top: 28px; font-size: clamp(16.5px, 1.3vw, 19px); max-width: 42ch; }
 .hero .lead strong { color: var(--ink); font-weight: 600; }
 .hero .actions { margin-top: 34px; }
