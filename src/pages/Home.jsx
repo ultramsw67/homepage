@@ -12,6 +12,9 @@ export default function Home() {
   const [posts, setPosts] = useState([]);
   const navigate = useNavigate();
   const [popular, setPopular] = useState(null);
+  // 「먼저 읽어 보세요」 3편 — 매달 1일 유입 리포트가 지난달 GA 자료로 public/picks.json 을 다시 뽑는다 (2026-12-03). 못 받으면 site.js picks
+  const [readPicks, setReadPicks] = useState(null);
+  useEffect(() => { fetch('/picks.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((p) => { if (p && /^\d{4}-\d\d-\d\d$/.test(p.to || '') && Array.isArray(p.items) && p.items.length === 3 && p.items.every((i) => i.id && i.title)) setReadPicks(p); }).catch(() => {}); }, []);
   useEffect(() => { fetch('/popular.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((p) => { if (p && p.title && p.href) setPopular(p); }).catch(() => {}); }, []);
   useEffect(() => { loadIndex().then(setPosts).catch(() => setPosts([])); }, []);
   const latest = posts.slice(0, 3);
@@ -59,9 +62,9 @@ export default function Home() {
 
           <aside className="pick-card rise d6" aria-labelledby="pick-card-title">
             <h2 id="pick-card-title">먼저 읽어 보세요</h2>
-            <p className="note">홈페이지에서 가장 오래 읽힌 글 3편입니다.</p>
+            <p className="note">{readPicks ? `${Number(readPicks.to.slice(5, 7))}월 홈페이지에서 가장 오래 읽힌 글 3편입니다.` : '처음 오신 분께 권하는 글 3편입니다.'}</p>
             <ol className="pick-list">
-              {picks.map((p) => (
+              {(readPicks ? readPicks.items : picks).map((p) => (
                 <li key={p.id}>
                   <Link to={'/articles/' + p.id}>
                     <span className="pick-tag">{p.tag}</span>
