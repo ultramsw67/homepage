@@ -67,7 +67,7 @@ export default function Series() {
     <div className="wrap page">
       <header className="page-head">
         <p className="eyebrow">연재</p>
-        <h1>남의 회사 숫자에서<br />내 회사의 <em>답</em>을 찾습니다</h1>
+        <h1>앞서간 회사들의 케이스 스터디에서<br />우리 회사에 맞는 <em>성장 전략</em>을 찾습니다</h1>
         <p className="lead">
           블로그 사례 글{data ? ` ${data.total}편` : ''}을 연재별로 모았습니다. 수익 구조, 첫 제품, 방향 전환, 혼자 일하는 법,
           AI 스타트업, 창업자의 결정. 회차 제목을 누르면 네이버 블로그 글이 새 창에서 열립니다.
