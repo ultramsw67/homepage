@@ -33,7 +33,7 @@ export default function Home() {
             {/* 2026-10-21: 페르소나 인터뷰 1차 반영 — 큰 제목을 방문자 이야기로, 이력은 아래 한 문장으로 (sood-humanize standard 통과) */}
             {/* 2026-11-12 지시서 v3 4단계: 경력 한 줄 (인터랙티비 19년·자문 팀 수·칼럼 수) */}
             <p className="hero-career rise d2"><b>전 (주)인터랙티비 대표이사 19년 · 창업과 매각</b><b>1:1 자문 20팀</b><b>경영 칼럼 {COLUMN_TOTAL}편</b></p>
-            <h1 className="rise d2"><span className="nw">회사 다니며 준비하든</span> <span className="nw">창업 3년 차든,</span><br /><span className="nw">다음 한 수는</span> <span className="nw">숫자로 정합니다</span></h1>
+            <h1 className="rise d2"><span className="nw">창업을 준비 중인</span> <span className="nw">직장인이든</span> <span className="nw">업력 3년 차 대표든,</span><br /><span className="nw">성패를 가르는</span> <span className="nw">다음 선택은</span> <span className="nw">철저히 데이터로</span> <span className="nw">결정해야 합니다</span></h1>
             <p className="lead rise d3">
               사업모델, 숫자, 자금 가운데 지금 제일 급한 것 하나부터 같이 봅니다.
               대기업 기획실에서 사업성을 따졌습니다. 직접 창업해 투자를 받아 키우고 매각까지 해 본 경험으로 자문합니다.
