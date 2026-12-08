@@ -552,3 +552,52 @@ test('상담 상품: 빈칸 표시 없음, 4주 자문은 문의, 화상·대면
   await expect(offers).toContainText('화상·대면 모두 가능');
   await expect(offers).not.toContainText('부가세');
 });
+
+// 2026-12-08 대표님 결정: 공헌이익·ROAS 글 끝 안내 칸 → 90분 자문, 계기(from)가 상담 폼에 담긴다. 금액·이메일·utm 없음
+test('글 끝 90분 자문 안내: 공헌이익·ROAS 글만 덮어쓰고, 계기가 서식에 담긴다', async ({ page }) => {
+  for (const [id, from] of [['224488757321', 'margin'], ['224466365137', 'roas']]) {
+    await page.goto('/articles/' + id);
+    const cta = page.locator('.article-cta');
+    await expect(cta).toContainText('90분 자문에서 상품 하나의 숫자를 함께 검토합니다');
+    await expect(cta.locator('a')).toHaveAttribute('href', `/consulting?from=${from}#contact`);
+    await expect(cta.locator('a')).toHaveText('90분 자문 안내 보기 →');
+    await expect(cta.locator('a[href^="mailto:"], a[href^="http"], a[href*="utm_"]')).toHaveCount(0);
+    await expect(cta).not.toContainText(/\d+,?\d*원|만 원/);
+  }
+  const other = posts.find((p) => !['224488757321', '224466365137'].includes(p.id));
+  await page.goto('/articles/' + other.id);
+  await expect(page.locator('.article-cta').getByRole('link', { name: '자문 문의' })).toBeVisible();
+
+  const sent = [];
+  await page.route('https://api.web3forms.com/**', async (route) => { sent.push(JSON.parse(route.request().postData() || '{}')); await route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }); });
+  await page.goto('/articles/224488757321');
+  await page.locator('.article-cta a').click();
+  await expect(page).toHaveURL(/\/consulting\?from=margin#contact$/);
+  await expect(page.locator('input[name="trigger"]')).toHaveValue('공헌이익 글');
+  await expect(page.locator('#product')).toHaveValue('1회 자문 90분');
+  await page.locator('#name').fill('테스트');
+  await page.locator('#email').fill('test@example.com');
+  await page.locator('#stage').selectOption('아이디어');
+  await page.locator('#message').fill('시험');
+  await page.getByRole('button', { name: '상담 요청 보내기' }).click();
+  await expect(page.locator('.form-status')).toContainText('1~2일');
+  expect(sent[0]['계기']).toBe('공헌이익 글');
+
+  await page.goto('/consulting?from=roas#contact');
+  await expect(page.locator('input[name="trigger"]')).toHaveValue('ROAS 글');
+  await page.goto('/consulting?from=xyz');
+  await expect(page.locator('input[name="trigger"]')).toHaveCount(0);
+});
+
+// 2026-12-08: 상담 흐름(초기 상담 → 90분 자문 뒤 한 장 → 4주 자문), 90분 자문 예시 주제, 첫 화면 소개 두 줄
+test('상담 흐름 문구·90분 자문 예시·첫 화면 소개', async ({ page }) => {
+  await page.goto('/consulting');
+  await expect(page.locator('main, #root').first()).not.toContainText('첫 시간에');
+  await expect(page.locator('#process .entry-offer')).toContainText('90분 자문을 마친 뒤에는 판단 근거와 다음에 할 일을 한 장으로 정리해 드립니다');
+  await expect(page.locator('#offer-single .offer-example')).toContainText('예: 상품별 마진과 광고비 검토');
+  await expect(page.locator('#offer-single')).toContainText('상담 뒤 안내');
+  await page.goto('/');
+  await expect(page.locator('.hero .lead')).toContainText('회사를 창업해 투자 유치부터 매각까지 이끌었습니다.');
+  await expect(page.locator('.hero .lead')).toContainText('초기 기업 대표와 가격, 마진, 현금흐름을 같이 봅니다.');
+  await expect(page.locator('#process .entry-offer')).not.toContainText('첫 시간에');
+});

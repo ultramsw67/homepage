@@ -37,9 +37,10 @@ export default function Home() {
             {/* 2026-11-12 지시서 v3 4단계: 경력 한 줄 (인터랙티비 19년·자문 팀 수·칼럼 수) */}
             <p className="hero-career rise d2"><b>전 (주)인터랙티비 대표이사 19년 · 창업과 매각</b><b>1:1 자문 20팀</b><b>경영 칼럼 {COLUMN_TOTAL}편</b></p>
             <h1 className="rise d2"><span className="nw">창업을 준비 중인</span> <span className="nw">직장인이든</span> <span className="nw">업력 3년 차 대표든,</span><br /><span className="nw">성패를 가르는</span> <span className="nw">다음 선택은</span> <span className="nw">철저히 데이터로</span> <span className="nw">결정해야 합니다</span></h1>
+            {/* 2026-12-08 대표님 결정: 첫 화면 소개 두 줄 */}
             <p className="lead rise d3">
-              사업모델, 숫자, 자금 가운데 지금 제일 급한 것 하나부터 같이 봅니다.
-              대기업 기획실에서 사업성을 따졌습니다. 직접 창업해 투자를 받아 키우고 매각까지 해 본 경험으로 자문합니다.
+              회사를 창업해 투자 유치부터 매각까지 이끌었습니다.<br />
+              그 경험을 바탕으로 초기 기업 대표와 가격, 마진, 현금흐름을 같이 봅니다.
             </p>
             {/* 2026-12-01: 11월 진단 시작 4명 → 진단을 첫 화면 단추로 다시 올림(초기 상담 옆). 이름·연락처 없이 3분 */}
             <div className="actions rise d4">
@@ -229,7 +230,7 @@ export default function Home() {
             <div>
               <p className="eyebrow">처음이라면</p>
               <h3>초기 상담 30분 · 보수 없음</h3>
-              <p>지금 하시는 일과 어려운 점을 듣고 자문으로 이어 갈 일인지 함께 확인합니다. 자문을 하실지는 상담을 마친 뒤 정하시면 됩니다. 자문을 시작하면 첫 시간에 ‘다음 한 수’ 한 장을 드립니다. 먼저 풀 문제 하나와 그다음 할 일을 종이 한 장에 정리한 것입니다.</p>
+              <p>지금 하시는 일과 어려운 점을 듣고, 자문에서 다룰 문제를 함께 정합니다. 자문을 하실지는 상담을 마친 뒤 정하시면 됩니다. 90분 자문을 마친 뒤에는 판단 근거와 다음에 할 일을 한 장으로 정리해 드립니다.</p>
             </div>
             {/* 2026-10-09: 첫 화면에 있던 짧은 신청 칸을 이리로 옮김 — 적은 내용은 상담 폼으로 그대로 넘어간다 */}
             <form className="offer-side" onSubmit={toContact} aria-label="상담 요청">

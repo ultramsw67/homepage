@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { services, profile, process, faq, offers, feeRules } from '../lib/site';
+import { services, profile, process, faq, offers, feeRules, consultFrom } from '../lib/site';
 import { trackLead } from '../lib/analytics';
 import { Arrow } from '../components/Icons';
 import { Link } from 'react-router-dom';
@@ -12,15 +12,23 @@ const PRODUCTS = offers.map((o) => o.name);
 const STAGES = ['아이디어', '준비 중', '출시·매출 발생'];
 
 function mailtoLink(data) {
-  const body = `원하시는 상품: ${data.product}\n성함: ${data.name}\n회사·팀: ${data.company || '-'}\n회신 이메일: ${data.email}\n사업 단계: ${data.stage}\n상담 분야: ${data.service}\n\n현재 상황과 고민:\n${data.message}`;
+  const body = `${data.trigger ? `계기: ${data.trigger}\n` : ''}원하시는 상품: ${data.product}\n성함: ${data.name}\n회사·팀: ${data.company || '-'}\n회신 이메일: ${data.email}\n사업 단계: ${data.stage}\n상담 분야: ${data.service}\n\n현재 상황과 고민:\n${data.message}`;
   const subject = `[SOOD 상담] ${data.product} · ${data.name}`;
   return `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export default function Consulting() {
   const [state, setState] = useState({ phase: 'idle', text: '' });
-  const { state: prefill } = useLocation();
+  const { state: prefill, search } = useLocation();
   const formRef = useRef(null);
+  // 글 끝 안내 칸에서 온 계기 (?from=margin|roas, 2026-12-08). 정해 둔 값만 받는다
+  const trigger = consultFrom[new URLSearchParams(search).get('from')] || '';
+
+  // 계기가 있으면 '원하시는 상품'에 1회 자문 90분을 골라 둔다 (비어 있을 때만)
+  useEffect(() => {
+    const sel = formRef.current?.elements.product;
+    if (trigger && sel && !sel.value) sel.value = offers.find((o) => o.id === 'offer-single').name;
+  }, [trigger]);
 
   // 홈 첫 화면 카드에서 적어 온 내용을 채우고, 비어 있는 첫 칸에 커서를 둔다.
   useEffect(() => {
@@ -46,7 +54,7 @@ export default function Consulting() {
     event.preventDefault();
     const form = event.currentTarget;
     const fd = new FormData(form);
-    const data = { product: fd.get('product'), name: fd.get('name'), company: fd.get('company'), email: fd.get('email'), stage: fd.get('stage'), service: fd.get('service'), message: fd.get('message') };
+    const data = { trigger: fd.get('trigger') || '', product: fd.get('product'), name: fd.get('name'), company: fd.get('company'), email: fd.get('email'), stage: fd.get('stage'), service: fd.get('service'), message: fd.get('message') };
     if (fd.get('botcheck')) return;
 
     if (!profile.formKey) {
@@ -63,6 +71,7 @@ export default function Consulting() {
         body: JSON.stringify({
           access_key: profile.formKey,
           subject: `[SOOD 상담] ${data.product} · ${data.name}`,
+          ...(data.trigger ? { 계기: data.trigger } : {}),
           from_name: 'SOOD 홈페이지 상담 폼',
           product: data.product,
           name: data.name,
@@ -117,6 +126,7 @@ export default function Consulting() {
                 <h3>{o.name}</h3>
                 <p className="offer-price">{o.price}{o.priceNote && <span>{o.priceNote}</span>}</p>
                 <p className="offer-desc">{o.desc}</p>
+                {o.example && <p className="offer-example">{o.example}</p>}
                 <ul>{o.notes.map((n) => <li key={n}>{n}</li>)}</ul>
                 <a className="button ghost block" href="#contact" onClick={() => pickProduct(o.name)}>{o.cta}<Arrow /></a>
               </article>
@@ -159,7 +169,7 @@ export default function Consulting() {
             <div>
               <p className="eyebrow">처음이라면</p>
               <h3>초기 상담 30분 · 보수 없음</h3>
-              <p>지금 하시는 일과 어려운 점을 듣고 자문으로 이어 갈 일인지 함께 확인합니다. 자문을 하실지는 상담을 마친 뒤 정하시면 됩니다. 자문을 시작하면 첫 시간에 ‘다음 한 수’ 한 장을 드립니다. 먼저 풀 문제 하나와 그다음 할 일을 종이 한 장에 정리한 것입니다.</p>
+              <p>지금 하시는 일과 어려운 점을 듣고, 자문에서 다룰 문제를 함께 정합니다. 자문을 하실지는 상담을 마친 뒤 정하시면 됩니다. 90분 자문을 마친 뒤에는 판단 근거와 다음에 할 일을 한 장으로 정리해 드립니다.</p>
             </div>
             <div className="offer-side">
               <a className="button primary block" href="#contact" onClick={() => pickProduct(offers[0].name)}>초기 상담 30분 신청<Arrow /></a>
@@ -244,6 +254,7 @@ export default function Consulting() {
               <label htmlFor="message">현재 상황과 고민</label>
               <textarea id="message" name="message" required rows="5" maxLength="3000" placeholder="한 줄이어도 됩니다. 어떤 사업을 하시는지, 가장 어려운 점이 무엇인지 적어 주십시오." />
             </div>
+            {trigger && <input type="hidden" name="trigger" value={trigger} />}
             <input type="checkbox" name="botcheck" tabIndex="-1" autoComplete="off" className="honeypot" aria-hidden="true" />
             <button className="button primary block" type="submit" disabled={state.phase === 'sending'}>
               {profile.formKey ? (state.phase === 'sending' ? '보내는 중…' : '상담 요청 보내기') : '상담 메일 작성하기'}

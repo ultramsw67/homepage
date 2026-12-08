@@ -83,7 +83,7 @@ export default function ArticleDetail() {
             </div>
           );
         })()}
-        <ColumnCta category={post.category} />
+        <ColumnCta category={post.category} postId={post.id} />
         <nav className="prev-next" aria-label="이전 · 다음 글">
           {newer ? <Link to={'/articles/' + newer.id}><span>다음 글</span>{newer.title}</Link> : <span />}
           {older ? <Link to={'/articles/' + older.id} className="older"><span>이전 글</span>{older.title}</Link> : <span />}

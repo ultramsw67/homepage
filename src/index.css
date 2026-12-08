@@ -588,6 +588,7 @@ html.js #root > .page { display: none; }
 .offer-price { margin-top: 10px; font-size: 20px; font-weight: 700; color: var(--accent-dark, var(--accent)); letter-spacing: -.02em; }
 .offer-price span { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; line-height: 1.5; color: var(--muted); letter-spacing: 0; }
 .offer-desc { margin-top: 14px; font-size: 15px; color: var(--muted); line-height: 1.8; }
+.offer-example { margin-top: 12px; padding: 12px 14px; background: var(--paper-2); border-left: 3px solid var(--accent); font-size: 14px; color: var(--ink); line-height: 1.7; }
 .offer-card ul { list-style: none; padding: 0; margin: 16px 0 22px; }
 .offer-card li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); line-height: 1.6; }
 .offer-card .button { margin-top: auto; }
