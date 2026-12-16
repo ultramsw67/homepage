@@ -350,7 +350,7 @@ test('3분 진단: 결과에서 상담으로 가면 고민 칸이 채워지고, 
   const req = sent.find((x) => (x.subject || '').includes('[진단 결과 요청]'));
   expect(req.replyto).toBe('test@example.com');
   expect(req.message).toContain('이번 주 할 일');
-  await page.getByRole('link', { name: '이 결과로 자문 문의하기' }).click();
+  await page.getByRole('link', { name: /이 결과로 30분 상담 신청하기/ }).click();
   await expect(page.locator('#message')).toHaveValue(/준비도 진단 새싹 구간/);
 });
 

@@ -74,7 +74,20 @@ function Radar({ scores, prev }) {
   );
 }
 
-function Result({ ans, stage, prevAxis, titles }) {
+// 2026-12-16 시안: 결과 뒤 자문 문의 0번 → 상담 안내를 빨간 펜 바로 아래로 올림 (사다리 ③·다시 온 날 작은 링크를 대신함)
+function Consult({ memo, pen }) {
+  return (
+    <div className="consult">
+      <p className="lab">수드와 30분</p>
+      <h3>{pen ? '이 칸, 30분 같이 채워 보기' : '다음 단계, 30분 같이 짚어 보기'}</h3>
+      <p>{pen ? '빨간 펜이 짚은 칸을 이번 주에 어떻게 채울지 수드와 같이 정합니다.' : '칸이 다 찼다면 이제 무엇부터 할지 수드와 같이 정합니다.'} 초기 상담 30분은 보수를 받지 않습니다.</p>
+      <Link className="button primary" to="/consulting#contact" state={{ message: memo }} onClick={() => trackEvent('check_to_consult')}>이 결과로 30분 상담 신청하기<Arrow /></Link>
+      <p className="small muted">진단 결과가 문의 칸에 미리 적혀 있습니다.</p>
+    </div>
+  );
+}
+
+function Result({ ans, stage, prevAxis, titles, memo }) {
   const { total, axis } = calc(ans);
   const lv = level(total);
   const ns = nextStep(ans, stage);
@@ -123,8 +136,10 @@ function Result({ ans, stage, prevAxis, titles }) {
             <div className="sign">— 수드</div>
           </div>
           <div className="todo">이번 주 할 일 — {TODO[qi]}</div>
+          {memo && <Consult memo={memo} pen />}
         </div>
       )}
+      {qi < 0 && memo && <div className="blk"><Consult memo={memo} /></div>}
       <div className="blk">
         <h2>같이 읽을 글 2편 · {axisName}</h2>
         <div className="posts">
@@ -394,9 +409,8 @@ export default function Check() {
                 {hist.map((h) => <div key={h.d + h.s}><Plant lv={level(h.s)} size={56} />{md(new Date(h.d + 'T00:00:00'))}<br />{LEVELS[level(h.s)][0]}</div>)}
                 <div><Plant lv={level(after.total)} size={56} /><b>오늘</b><br />{LEVELS[la][0]}</div>
               </div>
-              <div className="mt"><Result ans={R.ans} stage={R.stage} prevAxis={before.axis} titles={titles} /></div>
+              <div className="mt"><Result ans={R.ans} stage={R.stage} prevAxis={before.axis} titles={titles} memo={`준비도 진단 ${LEVELS[lb][0]} → ${LEVELS[la][0]} 구간 · 단계: ${STAGE_SHORT[R.stage]}\n`} /></div>
               <Letter base={{ v: 1, st: R.stage, a: R.ans.slice(), q: ns ? ns.i : -1, h: hist }} />
-              <div className="minor"><Link className="text-link" to="/consulting#contact" state={{ message: `준비도 진단 ${LEVELS[level(before.total)][0]} → ${LEVELS[level(after.total)][0]} 구간 · 단계: ${STAGE_SHORT[R.stage]}\n` }} onClick={() => trackEvent('check_to_consult')}>이 결과로 자문 문의하기<Arrow /></Link></div>
             </div>
           );
         })()}
@@ -445,7 +459,7 @@ export default function Check() {
         <div className="rise">
           <p className="eyebrow">진단 결과 · {STAGE_SHORT[S.stage]} 단계</p>
           <h1 className="sr-only">3분 진단 결과</h1>
-          <Result ans={S.ans} stage={S.stage} titles={titles} />
+          <Result ans={S.ans} stage={S.stage} titles={titles} memo={memo} />
           {/* 2026-12-01: 11월 진단 완료 3명 → 체크표 0명. 이메일 없는 양식 받기를 결과 바로 아래로 올림 */}
           <div className="blk">
             <h2>이 결과로 할 수 있는 것</h2>
@@ -454,8 +468,6 @@ export default function Check() {
                 <p className="small muted">{SHEETS[pick].desc} 이메일 없이 바로 받습니다.</p>
                 <a className="button gold block" href={SHEETS[pick].file} download onClick={() => trackEvent('check_sheet_download', { pick })}>「{SHEETS[pick].name}」 빈 양식 PDF 받기</a></div>
               <div><p className="step">② 수드에게 막힌 것 물어보기</p><Ask total={total} lv={lv} stage={S.stage} /></div>
-              <div><p className="step">③ 자문 문의 · 초기 상담 30분은 보수를 받지 않습니다</p>
-                <Link className="button ghost block" to="/consulting#contact" state={{ message: memo }} onClick={() => trackEvent('check_to_consult')}>이 결과로 자문 문의하기</Link></div>
             </div>
           </div>
           <Letter base={{ v: 1, st: S.stage, a: S.ans.slice(), q: ns ? ns.i : -1, h: [] }} />

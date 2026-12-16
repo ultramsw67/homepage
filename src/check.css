@@ -113,6 +113,15 @@
 .check .mailme .consent-text { font-size: 13px; color: var(--muted); background: var(--paper-2); padding: 10px 12px; margin: 8px 0 0; line-height: 1.65; }
 .hint-err { color: #b3261e; font-size: 13.5px; margin-top: 6px; }
 .check .minor { margin-top: 20px; }
+/* 상담 안내 (2026-12-16 시안) — 빨간 펜 바로 아래 */
+.check .consult { margin-top: 18px; border: 2px solid var(--ink); background: #fff; padding: 22px 22px 18px; }
+.check .consult .lab { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.check .consult h3 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.4; margin-bottom: 8px; }
+.check .consult > p:not(.lab):not(.small) { font-size: 15.5px; line-height: 1.65; color: #333; margin-bottom: 16px; }
+.check .consult .button { width: 100%; }
+.check .consult .button svg { width: 14px; height: 14px; }
+.check .consult .small { margin-top: 8px; text-align: center; }
+.check .blk > .consult:first-child { margin-top: 0; }
 
 /* 다시 온 날 */
 .check .seal { text-align: center; }
