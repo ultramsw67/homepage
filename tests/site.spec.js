@@ -410,6 +410,12 @@ test('연재: 브런치북 칸이 블로그 연재 아래에 보이고 1화부�
     .filter((n) => brunch.posts.some((p) => p.series === n));
   await page.goto('/series');
   await expect(page.locator('.lead')).toContainText(`브런치북 ${names.length}권`);
+  // 고르기 단추는 모두 편 수 (2026-12-17): 전체 = 블로그 연재 편수 + 브런치북 편수, 브런치북 = 브런치북 편수
+  const seriesTotal = JSON.parse(readFileSync('public/series.json', 'utf8')).total;
+  const bookPosts = brunch.posts.filter((p) => names.includes(p.series)).length;
+  await expect(page.locator('.lead')).toContainText(`브런치북 ${names.length}권(${bookPosts}편)`);
+  await expect(page.locator('.series-filters button').first()).toHaveText(`전체 ${seriesTotal + bookPosts}`);
+  await expect(page.locator('.series-filters button', { hasText: '브런치북' })).toHaveText(`브런치북 ${bookPosts}`);
   const shelf = page.locator('.book-shelf');
   await expect(shelf.locator('h2#book-shelf-h')).toHaveText('브런치북');
   const books = shelf.locator('.book-card');

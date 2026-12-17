@@ -95,6 +95,8 @@ export default function Series() {
   const bookPick = pick === 'BOOK' && (bookData === null || books.length > 0);
   const chosen = bookPick ? null : list.find((s) => s.key === pick);
   const shown = bookPick ? [] : chosen ? [chosen] : list;
+  // 고르기 단추는 모두 편 수 (2026-12-17): 전체 = 블로그 연재 편수 + 브런치북 편수
+  const bookTotal = books.reduce((n, b) => n + b.items.length, 0);
   const showBooks = books.length > 0 && !chosen && (bookPick || data || error);
 
   function choose(key) {
@@ -112,21 +114,21 @@ export default function Series() {
         <h1>앞서간 회사들의 케이스 스터디에서<br />우리 회사에 맞는 <em>성장 전략</em>을 찾습니다</h1>
         <p className="lead">
           블로그 사례 글{data ? ` ${data.total}편` : ''}을 연재별로 모았습니다. 수익 구조, 첫 제품, 방향 전환, 혼자 일하는 법,
-          AI 스타트업, 창업자의 결정.{books.length > 0 ? ` 한 권으로 이어 읽는 브런치북 ${books.length}권도 아래에 함께 두었습니다.` : ''}
+          AI 스타트업, 창업자의 결정.{books.length > 0 ? ` 한 권으로 이어 읽는 브런치북 ${books.length}권(${bookTotal}편)도 아래에 함께 두었습니다.` : ''}
           {' '}회차 제목을 누르면 원문이 새 창에서 열립니다.
         </p>
       </header>
 
       {data && (
         <div className="filters series-filters" aria-label="연재 고르기">
-          <button type="button" aria-pressed={!chosen && !bookPick} onClick={() => choose('')}>전체 {data.total}</button>
+          <button type="button" aria-pressed={!chosen && !bookPick} onClick={() => choose('')}>전체 {data.total + bookTotal}</button>
           {list.map((s) => (
             <button key={s.key} type="button" aria-pressed={chosen?.key === s.key} onClick={() => choose(s.key)}>
               {short(s.name)} {s.items.length}
             </button>
           ))}
           {books.length > 0 && (
-            <button type="button" aria-pressed={bookPick} onClick={() => choose('book')}>브런치북 {books.length}</button>
+            <button type="button" aria-pressed={bookPick} onClick={() => choose('book')}>브런치북 {bookTotal}</button>
           )}
         </div>
       )}
