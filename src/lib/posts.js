@@ -87,3 +87,32 @@ export function loadSeries() {
   }
   return seriesPromise;
 }
+
+// 브런치북 (2026-12-17) — public/brunch.json 의 series(이름·편수)와 posts[].series 로 만든다.
+// 새 책·새 회차는 brunch.json 이 갱신되면 저절로 더해진다. 못 받으면 빈 목록(블로그 연재는 그대로).
+// brunch.json 에 완결 정보가 없어 지금 완결된 두 권만 적어 둔다. 새 책은 기본으로 완결 표시를 하지 않는다.
+const BOOK_DONE = new Set(['런웨이 12주, 1000억의 증명', '온라인 쇼핑몰의 데이터 경영 전략']);
+// 한 줄 소개 (임시 문구). 소개가 없는 새 책은 소개 줄을 비운다.
+const BOOK_DESC = {
+  '런웨이 12주, 1000억의 증명': '번 레이트부터 텀시트까지, 투자 유치 12주를 한 회사 이야기로 따라갑니다.',
+  '온라인 쇼핑몰의 데이터 경영 전략': '고객의 소리, 광고 수익률, 이탈, 리텐션까지 쇼핑몰 데이터를 경영 판단으로 바꾸는 법을 다룹니다.',
+};
+// 「제1화.」「제10화(최종).」「E01.」 꼴의 앞머리를 뗀다
+export const bookTitle = (t) => t.replace(/^\s*(제\s*\d+\s*화(\s*\([^)]*\))?|E\d+)\s*[.:]\s*/, '').trim() || t;
+
+export function toBrunchBooks(brunch) {
+  if (!brunch || !Array.isArray(brunch.posts)) return [];
+  const names = (brunch.series || []).map((s) => s.name);
+  for (const p of brunch.posts) if (p.series && !names.includes(p.series)) names.push(p.series);
+  return names.map((name, i) => {
+    const items = brunch.posts
+      .filter((p) => p.series === name)
+      .sort((a, b) => (a.date === b.date ? a.no - b.no : a.date < b.date ? -1 : 1))
+      .map((p, n) => ({ id: 'br' + p.no, no: n + 1, date: p.date, url: p.url, title: bookTitle(p.title) }));
+    return { key: 'book' + (i + 1), name, desc: BOOK_DESC[name] || '', done: BOOK_DONE.has(name), items };
+  }).filter((b) => b.items.length > 0);
+}
+
+export function loadBrunchBooks() {
+  return loadBrunch().then(toBrunchBooks).catch(() => []);
+}

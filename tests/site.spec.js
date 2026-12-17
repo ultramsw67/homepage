@@ -225,7 +225,7 @@ test('제목에 있는 글이 본문에만 있는 글보다 먼저 나온다', a
 test('연재: 6개 카드, 전체 보기 펼침, 연재 하나 고르기, 블로그 새 창 링크', async ({ page }) => {
   const data = JSON.parse(readFileSync('public/series.json', 'utf8'));
   await page.goto('/series');
-  const cards = page.locator('.series-card');
+  const cards = page.locator('.series-card:not(.book-card)');
   await expect(cards).toHaveCount(6);
   const a = data.series[0];
   const first = cards.first();
@@ -403,6 +403,47 @@ test('3분 진단 자리: 메뉴·상담 페이지에서 진단으로 간다', a
   await expect(page).toHaveURL(/\/check$/);
 });
 
+// 2026-12-17: 연재 페이지 아래 브런치북 칸 — 책마다 카드 1장, 1화부터 3편, 브런치 원문 새 창, ?s=book 이면 브런치북만
+test('연재: 브런치북 칸이 블로그 연재 아래에 보이고 1화부터 차례로 연다', async ({ page }) => {
+  const brunch = JSON.parse(readFileSync('public/brunch.json', 'utf8'));
+  const names = [...new Set([...(brunch.series || []).map((s) => s.name), ...brunch.posts.filter((p) => p.series).map((p) => p.series)])]
+    .filter((n) => brunch.posts.some((p) => p.series === n));
+  await page.goto('/series');
+  await expect(page.locator('.lead')).toContainText(`브런치북 ${names.length}권`);
+  const shelf = page.locator('.book-shelf');
+  await expect(shelf.locator('h2#book-shelf-h')).toHaveText('브런치북');
+  const books = shelf.locator('.book-card');
+  await expect(books).toHaveCount(names.length);
+  // 블로그 연재 카드 묶음 아래에 있다
+  const blogBox = await page.locator('.series-grid').first().boundingBox();
+  const shelfBox = await shelf.boundingBox();
+  expect(shelfBox.y).toBeGreaterThan(blogBox.y + blogBox.height - 1);
+  const b = books.first();
+  const items = brunch.posts.filter((p) => p.series === names[0]).sort((x, y) => (x.date < y.date ? -1 : 1));
+  await expect(b.locator('h2')).toHaveText(names[0]);
+  await expect(b.locator('.series-key')).toHaveText('책');
+  await expect(b.locator('.series-count')).toContainText(`${items.length}편`);
+  await expect(b.locator('.series-list li')).toHaveCount(3);
+  await expect(b.locator('.series-no').first()).toHaveText('1화');
+  const link = b.locator('.series-title').first();
+  await expect(link).toHaveAttribute('href', items[0].url);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noreferrer');
+  await expect(link).not.toContainText(/^(제\s*\d+\s*화|E\d+)/);
+  await b.locator('.series-more').click();
+  await expect(b.locator('.series-list li')).toHaveCount(items.length);
+  // 고르기 단추 「브런치북 M」 → 브런치북만
+  await page.locator('.series-filters button', { hasText: '브런치북' }).click();
+  await expect(page).toHaveURL(/s=book/);
+  await expect(page.locator('.series-card:not(.book-card)')).toHaveCount(0);
+  await expect(page.locator('.book-card')).toHaveCount(names.length);
+  // 브런치 자료를 못 받아도 블로그 연재는 그대로
+  await page.route('**/brunch.json', (r) => r.abort());
+  await page.goto('/series');
+  await expect(page.locator('.series-card:not(.book-card)')).toHaveCount(6);
+  await expect(page.locator('.book-shelf')).toHaveCount(0);
+});
+
 // 2026-10-09: 바깥 채널(블로그·브런치·링크드인)·이메일은 바닥글 한 곳. 이메일은 상담 페이지에만, 소개는 경력 아래 작은 한 줄만 (11/12: 상담 페이지 링크드인 한 줄 추가)
 test('바깥 링크 정리: 본문에는 채널·이메일이 반복되지 않는다', async ({ page }) => {
   const outside = 'main a[href*="blog.naver.com/ultramsw67"]:not(.article-head a), main a[href*="brunch.co.kr"], main a[href*="linkedin.com"], main a[href^="mailto:"]';
@@ -421,6 +462,10 @@ test('바깥 링크 정리: 본문에는 채널·이메일이 반복되지 않�
   await expect(page.locator('.about-channels a')).toHaveCount(3);
   await page.goto('/articles/' + first);
   await expect(page.locator('.article-cta a[href^="mailto:"]')).toHaveCount(0);
+  // 규칙 41 예외(2026-12-17 사용자 승인): 연재 페이지의 브런치북 회차 링크만 브런치로 간다
+  await page.goto('/series');
+  await expect(page.locator('.book-card').first()).toBeVisible();
+  await expect(page.locator('main a[href*="brunch.co.kr"]:not(.book-card .series-title), main a[href*="linkedin.com"], main a[href^="mailto:"]')).toHaveCount(0);
 });
 
 // 2026-10-09: 홈 '칼럼 전체 보기' 편 수 = 블로그 + 브런치 (글 목록 페이지와 같게)
