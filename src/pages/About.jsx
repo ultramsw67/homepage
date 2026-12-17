@@ -58,7 +58,7 @@ export default function About() {
       <section className="section" id="experience">
         <div className="section-head">
           <p className="eyebrow">경력</p>
-          <h2>경험은 다음 질문의 토대가 됩니다</h2>
+          <h2>창업부터 매각까지, 대표로 직접 겪었습니다</h2>
         </div>
         {/* 2026-10-15 C안: 햇수만큼의 막대(옛날 → 지금) + 그 밖의 경력 한 줄 + 주경력 두 단. 다섯 칸 타임라인보다 약 40% 짧다 */}
         <div className="career-span">
