@@ -521,11 +521,13 @@ test('사례: 홈 첫 화면 다음과 상담 페이지 위에 익명 사례 4�
   const ids = await page.locator('main > section, #root section').evaluateAll((els) => els.map((e) => e.id).filter(Boolean));
   expect(ids.indexOf('cases')).toBeLessThan(ids.indexOf('doors'));
   await expect(page.locator('#cases .case-card')).toHaveCount(4);
+  await expect(page.locator('#cases h2')).toHaveText('이런 문제를 함께 풀었습니다');
   await expect(page.locator('#cases')).not.toContainText('후기 모집');
   await page.goto('/consulting');
   const order = await page.locator('section[id]').evaluateAll((els) => els.map((e) => e.id));
   expect(order.indexOf('cases')).toBeLessThan(order.indexOf('offers'));
   await expect(page.locator('#cases')).not.toContainText('후기 모집');
+  await expect(page.locator('#cases h2')).toHaveText('이런 문제를 함께 풀었습니다');
   await expect(page.locator('#product option', { hasText: '사례 모집' })).toHaveCount(0);
 });
 

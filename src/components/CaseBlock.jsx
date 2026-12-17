@@ -6,7 +6,7 @@ export default function CaseBlock() {
   return (
     <>
       <div className="section-head">
-        <h2>함께 푼 문제 · 익명 사례</h2>
+        <h2>이런 문제를 함께 풀었습니다</h2>
         <p className="lead">초기 스타트업과 1:1로 진행한 자문 가운데 일부입니다. 고객사 이름은 밝히지 않습니다. 후기가 아니라 제가 정리한 사례입니다.</p>
       </div>
       <div className="case-grid">
