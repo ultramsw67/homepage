@@ -87,6 +87,32 @@ function Consult({ memo, pen }) {
   );
 }
 
+// 첫 화면 결과 미리보기 — 실제 결과 화면의 부품(구간 길·갈래 모양·빨간 펜)을 예시 답으로 그린다 (2026-12-18 시안)
+const EX_AXIS = [5, 10, 15, 10, 10];   // 합 50 → 새싹 구간, 가장 빈 갈래 = 고객(빨간 펜 2번 질문과 맞춤)
+function Preview() {
+  return (
+    <aside className="preview" aria-labelledby="preview-h">
+      <p className="lab" id="preview-h">끝나면 바로 받는 것 <span className="ex">예시 화면</span></p>
+      <div className="pv-shot" aria-hidden="true">
+        <Road lv={1} />
+        <div className="pv-row">
+          <div className="pv-radar"><Radar scores={EX_AXIS} /></div>
+          <div className="pen pv-pen">
+            <span className="why">가장 먼저 채울 질문</span>
+            <div className="q">2. {Q[1][1]}</div>
+            <div className="note">{PEN[1]}</div>
+          </div>
+        </div>
+      </div>
+      <ol className="pv-list">
+        <li><span><b>지금 구간</b> 씨앗·새싹·나무·열매 중 어디인지</span></li>
+        <li><span><b>가장 빈 갈래</b> 고객·문제·돈·실행·자금·팀 다섯 갈래 중에서</span></li>
+        <li><span><b>이번 주 할 일 1개</b> 수드의 빨간 펜이 짚은 한 칸</span></li>
+      </ol>
+    </aside>
+  );
+}
+
 function Result({ ans, stage, prevAxis, titles, memo }) {
   const { total, axis } = calc(ans);
   const lv = level(total);
@@ -426,21 +452,27 @@ export default function Check() {
   const memo = S.step === 'result' ? `준비도 진단 ${LEVELS[lv][0]} 구간 · 다음 칸 질문: ${ns ? SHORT[ns.i] : '-'} · 단계: ${STAGE_SHORT[S.stage]}\n` : '';
   const answered = S.ans.filter((v) => v != null).length;
   return (
-    <div className="wrap page check"><div className="narrowcol">
+    <div className="wrap page check"><div className={'narrowcol' + (S.step === 'start' ? ' wide' : '')}>
       {S.step === 'start' && (
+        /* 2026-12-18 시안: GA 28일 /check 7명 19회 조회 → 시작 0명(주인 시험 1명 빼고). 끝나면 받는 것을 예시로 보여 주고, 부담 덜어 주는 말을 버튼 바로 위로 */
         <div className="start rise">
-          <p className="eyebrow">3분 창업 준비도 진단</p>
-          <h1>내 창업 준비,<br />지금 어디쯤일까요?</h1>
-          <p className="lead">질문 10개, 3분이면 끝납니다. 시작할 때는 이름·연락처를 묻지 않습니다. 회사에 다니며 고민만 하는 단계여도, 출시해 매출이 있는 회사여도 괜찮습니다. 그 단계에 맞춰 봅니다.</p>
-          <div className="facts"><span className="chip">질문 10개</span><span className="chip">약 3분</span><span className="chip">시작할 때 연락처 묻지 않음</span><span className="chip">이번 주 할 일 1개</span><span className="chip">1주 뒤 다시 재 보기</span></div>
-          <button type="button" className="button primary" onClick={start}>진단 시작하기<Arrow /></button>
-          <p className="small muted privacy">결과 요약만 이름 없이 수드에게 전달됩니다. 1주 뒤의 나에게 쓰는 한 줄은 이 기기와 내 캘린더에만 남습니다.</p>
-          {savedKey && (
-            <div className="saved">
-              <span>지난 진단이 있습니다 · {daysLeft(savedKey) > 0 ? `다시 재는 날까지 ${daysLeft(savedKey)}일` : '오늘 다시 잴 수 있습니다'}</span>
-              <button type="button" className="textlink" onClick={() => navigate('/check#k=' + enc(savedKey))}>지난 결과 보기 →</button>
-            </div>
-          )}
+          <div className="start-main">
+            <p className="eyebrow">3분 창업 준비도 진단</p>
+            <h1>내 창업 준비,<br />지금 어디쯤일까요?</h1>
+            <p className="lead">질문 10개에 답하면 지금 구간과 가장 먼저 채울 한 칸을 바로 알려 드립니다. 아이디어만 있어도, 이미 매출이 있어도 단계에 맞춰 묻습니다.</p>
+            <ul className="ease" aria-label="진단 안내">
+              <li>질문 10개</li><li>약 3분</li><li>무료</li><li>가입·연락처 없이</li>
+            </ul>
+            <button type="button" className="button primary start-btn" onClick={start}>진단 시작하기<Arrow /></button>
+            <p className="small muted privacy">결과 요약만 이름 없이 수드에게 전달됩니다. 1주 뒤의 나에게 쓰는 한 줄은 이 기기와 내 캘린더에만 남습니다.</p>
+            {savedKey && (
+              <div className="saved">
+                <span>지난 진단이 있습니다 · {daysLeft(savedKey) > 0 ? `다시 재는 날까지 ${daysLeft(savedKey)}일` : '오늘 다시 잴 수 있습니다'}</span>
+                <button type="button" className="textlink" onClick={() => navigate('/check#k=' + enc(savedKey))}>지난 결과 보기 →</button>
+              </div>
+            )}
+          </div>
+          <Preview />
         </div>
       )}
       {S.step === 'stage' && (

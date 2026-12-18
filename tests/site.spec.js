@@ -654,3 +654,18 @@ test('상담 흐름 문구·90분 자문 예시·첫 화면 소개', async ({ pa
   await expect(page.locator('.hero .lead')).toContainText('초기 기업 대표와 가격, 마진, 현금흐름을 같이 봅니다.');
   await expect(page.locator('#process .entry-offer')).not.toContainText('첫 시간에');
 });
+
+test('3분 진단 첫 화면: 휴대폰에서 시작 단추가 첫 화면 안, 부담 덜어 주는 말, 결과 예시 미리보기 (2026-12-18 시안)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/check');
+  const btn = page.getByRole('button', { name: '진단 시작하기' });
+  const box = await btn.boundingBox();
+  expect(box.y + box.height).toBeLessThan(844 - 90);   // 아래 고정 바(약 80px)에 가리지 않는다
+  await expect(page.locator('.check .ease')).toHaveText(/질문 10개.*약 3분.*무료.*가입·연락처 없이/);
+  await expect(page.locator('.check .preview .ex')).toHaveText('예시 화면');
+  await expect(page.locator('.check .preview .road .st.on')).toContainText('새싹');
+  await expect(page.locator('.check .preview .pv-list li')).toHaveCount(3);
+  await expect(page.locator('.check .privacy')).toContainText('결과 요약만 이름 없이 수드에게 전달됩니다');
+  await btn.click();
+  await expect(page.locator('.check .qtext')).toHaveText('지금 어느 단계인가요?');
+});
