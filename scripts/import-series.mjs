@@ -2,8 +2,9 @@
 // 사용: node scripts/import-series.mjs   (npm run import:blog 가 글 가져오기 뒤에 함께 실행한다)
 // 연재 목록 노트는 평일 07:10 자동 작업(tomwiki 연재 문구)이 새 사례 글마다 한 줄씩 더한다 → 08:00 발행 마무리 때 이 파일도 갱신된다.
 // 노트가 없으면(다른 컴퓨터·CI) 지난번 series.json 을 그대로 둔다.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 
 const SRC = 'C:/Obsidian/tomwiki/10_블로그/블로그 운영/수드 사례 연재 목록.md';
@@ -32,6 +33,25 @@ if (series.length < 6 || total < 59) { console.error(`series: 연재 목록을 �
 
 const data = { at: series.flatMap((s) => s.items.map((i) => i.date)).sort().pop(), total, series };
 const before = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
+
+// 2026-12-22 안전장치: 지난 series.json 에 있던 글이 새 목록에서 빠지면(편 수가 줄면) 덮어쓰지 않고 멈춘다.
+// (12/21 토스 DRI 를 series.json 에만 넣고 노트에 안 넣어, 12/22 08:00 발행 마무리가 70→69편으로 되돌린 일)
+// 일부러 편을 지울 때만: SERIES_ALLOW_DECREASE=1 node scripts/import-series.mjs
+// 멈추면 임시 폴더에 sood-series-guard.txt 를 남긴다 → 발행 마무리가 보고 배포를 멈추고 알림을 띄운다.
+const GUARD = join(tmpdir(), 'sood-series-guard.txt');
+if (before) {
+  const prev = JSON.parse(before);
+  const nowIds = new Set(series.flatMap((s) => s.items.map((i) => i.id)));
+  const gone = prev.series.flatMap((s) => s.items.map((i) => ({ ...i, sname: s.name }))).filter((i) => !nowIds.has(i.id));
+  if ((gone.length || total < prev.total) && process.env.SERIES_ALLOW_DECREASE !== '1') {
+    const list = gone.map((i) => `${i.sname} ${i.no}편 「${i.subject || i.title}」(${i.id})`).join(' / ');
+    const msg = `연재 편 수가 줄어듦 ${prev.total}→${total}편${list ? ' · 노트에 없는 글: ' + list : ''}`;
+    writeFileSync(GUARD, msg);
+    console.error(`series: ✗ ${msg}\n  → series.json·배너를 그대로 두고 멈춤. 「수드 사례 연재 목록」 노트에 그 줄을 넣거나, 일부러 지운 것이면 SERIES_ALLOW_DECREASE=1 로 다시 실행`);
+    process.exit(3);
+  }
+}
+if (existsSync(GUARD)) unlinkSync(GUARD);
 const next = JSON.stringify(data);
 if (before !== next) writeFileSync(OUT, next);
 // 편 수가 바뀌면 블로그 사이드바 배너(「스타트업 사례 N편을 분석했습니다」)도 다시 그린다
