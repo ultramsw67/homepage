@@ -1,10 +1,10 @@
 {
- "at": "2026-12-31T00:22:14.067Z",
+ "at": "2026-12-31T01:02:38.820Z",
  "profile": {
   "url": "https://brunch.co.kr/@a3b90b2e717a467",
   "followers": 237,
-  "articles": 53,
-  "likes": 2817
+  "articles": 54,
+  "likes": 2820
  },
  "series": [
   {
@@ -18,13 +18,25 @@
  ],
  "posts": [
   {
+   "no": 55,
+   "url": "https://brunch.co.kr/@a3b90b2e717a467/55",
+   "title": "AI가 없앤 단순 업무, 신입은 어디서 배울까?",
+   "sub": "복사기 앞에서 배운 일의 맥락, 리더가 열어 줄 3가지",
+   "excerpt": "자료를 읽고 정리하고 요약하던 신입의 단순 업무를 이제 AI가 몇 분 만에 처리합니다. 하지만 신입은 그 지루한 일을 반복하며 회사가 돌아가는 맥락과 누가 무엇을 아는지 배웠습니다. 단순 업무를 AI에게 넘기는 대…",
+   "date": "2026-12-31",
+   "like": 2,
+   "comments": 0,
+   "series": null,
+   "thumb": "https://img1.kakaocdn.net/thumb/R640x0.fpng/?fname=http%3A%2F%2Ft1.kakaocdn.net%2Fbrunch%2Fservice%2Fuser%2Ffjfy%2Fimage%2FW_7DGI9g8ZfKmHiJzkXe6m2uB6Q.png"
+  },
+  {
    "no": 54,
    "url": "https://brunch.co.kr/@a3b90b2e717a467/54",
    "title": "AI가 브랜드를 고른다, 광고보다 먼저 할 3가지",
    "sub": "고객 대신 AI가 찾는 시대, 작은 브랜드 GEO 점검표",
    "excerpt": "스타트업 경영 코치 수드(수트와후드 SOOD)입니다. 2026년 12월 헤럴드경제가 AI 비서 3종에 광화문역 인근 크리스마스 케이크 예약을 맡긴 실험에서 네이버 버드는 2분 40초 만에 4만 8,000원짜리 케이…",
    "date": "2026-12-24",
-   "like": 33,
+   "like": 34,
    "comments": 8,
    "series": null,
    "thumb": "https://img1.kakaocdn.net/thumb/R640x0.fpng/?fname=http%3A%2F%2Ft1.kakaocdn.net%2Fbrunch%2Fservice%2Fuser%2Ffjfy%2Fimage%2FCuqvulBRAVKWYnteLnVeCCSGhsk.png"
