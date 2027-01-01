@@ -5,16 +5,10 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { plain } from './describe.mjs';   // prerender.mjs 와 같은 규칙 (두 곳의 결과가 달라지지 않게)
 
 const POSTS = resolve('public/posts');
 const OUT = resolve('public/search.json');
-
-// scripts/prerender.mjs 의 plain() 과 같은 규칙 (두 곳의 결과가 달라지지 않게)
-const plain = (html = '') => html
-  .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-  .replace(/\s+/g, ' ').trim();
 
 const indexFile = join(POSTS, 'index.json');
 if (!existsSync(indexFile)) { console.error('public/posts/index.json 이 없습니다. npm run import:blog 를 먼저 실행하세요.'); process.exit(1); }

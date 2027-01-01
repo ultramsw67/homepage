@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { experience, services, profile, cases, process as steps, faq, stats, offers, caseCards, postCta } from '../src/lib/site.js';
 import { toBrunchBooks } from '../src/lib/posts.js';
+import { describe, plain } from './describe.mjs';
 
 const SITE = 'https://soodcoach.com';
 const DIST = resolve('dist');
@@ -42,12 +43,6 @@ const seriesData = existsSync(SERIES_FILE) ? JSON.parse(readFileSync(SERIES_FILE
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (iso) => (iso ? iso.replace(/-/g, '.') : '');
 const jsonld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
-const plain = (html = '') => html
-  .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-  .replace(/\s+/g, ' ').trim();
-const clip = (s, n = 150) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(' ', n) > n * 0.6 ? s.lastIndexOf(' ', n) : n)}…`);
 
 // 사람·브랜드 정보는 @id 로 한 번 정의하고 모든 페이지에서 같은 id 로 가리킨다 (AI·검색엔진이 같은 사람으로 묶게)
 const topics = ['스타트업 경영', '비즈니스 모델 설계', '지표·PMF 검증', '가치평가(Valuation)', '투자유치·IR', '정부지원사업', 'AI 에이전트 활용', '1인 기업'];
@@ -87,15 +82,15 @@ function render({ path, title, description, type = 'website', image = OG_IMAGE, 
   const url = `${SITE}${path}`;
   let html = template
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
-    .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(description)}" />`)
+    .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${esc(description)}" />`)   // 함수로 넣는다: 글 속 「$'」 같은 글자가 바꾸기 기호로 읽히지 않게
     .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(title)}" />`)
-    .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(description)}" />`)
+    .replace(/<meta property="og:description" content="[^"]*" \/>/, () => `<meta property="og:description" content="${esc(description)}" />`)
     .replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${type}" />`)
     .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(ogUrl || url)}" />`)
     .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${esc(image)}" />${ogSize(image)}`);
   if (noindex) html = html.replace(/<meta name="robots" content="[^"]*" \/>/, '<meta name="robots" content="noindex, follow" />');
   const canonical = noindex ? '' : `    <link rel="canonical" href="${esc(canonicalUrl || url)}" />\n`;
-  html = html.replace('</head>', `${canonical}    <link rel="alternate" type="text/plain" title="llms.txt" href="${SITE}/llms.txt" />\n    <meta name="twitter:title" content="${esc(title)}" />\n    <meta name="twitter:description" content="${esc(description)}" />\n    <meta name="twitter:image" content="${esc(image)}" />\n${head}  </head>`);
+  html = html.replace('</head>', () => `${canonical}    <link rel="alternate" type="text/plain" title="llms.txt" href="${SITE}/llms.txt" />\n    <meta name="twitter:title" content="${esc(title)}" />\n    <meta name="twitter:description" content="${esc(description)}" />\n    <meta name="twitter:image" content="${esc(image)}" />\n${head}  </head>`);
   html = html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
   if (file) { writeFileSync(join(DIST, file), html); return; }
   const dir = path === '/' ? DIST : join(DIST, path);
@@ -199,9 +194,8 @@ for (const p of posts) {
   if (!existsSync(file)) continue;
   const full = JSON.parse(readFileSync(file, 'utf8'));
   const url = `${SITE}/articles/${p.id}`;
-  // 설명: 도입부 첫 문장만으로는 검색 결과 요약이 짧아서 본문 앞부분(첫 인사 제외)을 150자 안팎으로 쓴다
-  const lead = plain(full.html.replace(/<figure[\s\S]*?<\/figure>/g, ' ')).replace(/^스타트업 경영 코치 수드입니다\.?\s*/, '');
-  const description = clip(lead.length > 40 ? lead : (p.excerpt || p.title));
+  // 설명: 인사말·연재 안내·그림 설명을 건너뛰고 글의 첫 내용부터 80~155자 (scripts/describe.mjs, 2027-01-01). rss.xml·llms.txt 도 이 글자를 쓴다
+  const description = describe(full.html) || p.title;
   summaries[p.id] = description;
   const ld = {
     '@type': 'BlogPosting', '@id': `${url}#article`, headline: p.title, description, url,
