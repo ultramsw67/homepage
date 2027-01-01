@@ -12,7 +12,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { nextReads } from '../src/lib/posts.js';
-import { badStart, decode, greets, hasEntity } from './describe.mjs';
+import { badStart, decode, greets, hasEntity, offContent } from './describe.mjs';
 import { readOpen } from './open-articles.mjs';
 
 const SITE = 'https://soodcoach.com';
@@ -159,6 +159,7 @@ for (const [, raw] of read('rss.xml').matchAll(/<description>([\s\S]*?)<\/descri
 for (const [, d] of read('llms.txt').matchAll(/^- \[.*\]\(\S+\/articles\/\S+\) \([\d-]+\): (.*)$/gm)) if (hasEntity(d)) errors.push(`/llms.txt: 설명에 깨진 글자: ${d.slice(0, 60)}`);
 // 본문에 글자 표시를 그대로 적은 글(HTML 이야기)일 수도 있어 알리기만 한다
 for (const p of posts) if (hasEntity(p.excerpt)) notes.push(`/articles/${p.id}: 글 목록 요약에 글자 표시가 남음`);
+for (const p of posts) if (offContent(p.excerpt)) notes.push(`/articles/${p.id}: 글 목록 요약이 인사말·안내로 시작: ${p.excerpt.slice(0, 40)}`);
 for (const [id, body] of Object.entries(JSON.parse(read('search.json') || '{}'))) if (hasEntity(body)) notes.push(`/articles/${id}: 검색 자료에 글자 표시가 남음`);
 for (const id of except) if (!byId.has(id)) notes.push(`scripts/open-articles.json: except 의 ${id} 는 글 목록에 없음`);
 if (notes.length) console.log(`한번 봐 주세요 (배포는 계속합니다) ${notes.length}건:\n${notes.slice(0, 10).map((x) => '  - ' + x).join('\n')}${notes.length > 10 ? `\n  … 외 ${notes.length - 10}건` : ''}`);

@@ -3,6 +3,7 @@
 // 기본 폴더: C:\Obsidian\tomwiki\10_블로그\네이버
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, rmSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { describe, offContent } from './describe.mjs';
 
 const SRC = resolve(process.argv[2] || 'C:/Obsidian/tomwiki/10_블로그/네이버');
 const OUT = resolve('public/posts');
@@ -118,16 +119,19 @@ function toHtml(body, title) {
   return { html: html.join('\n'), firstImage, excerptFromQuote };
 }
 
+// 글 목록 카드 요약 (110자까지)
 function excerptOf(html, quote) {
   const truncated = /(\.\.\.|…)\s*$/.test(quote);
-  let t = quote.replace(/^스타트업 경영 코치 수드입니다\.?\s*/, '').replace(/\s*[…\.]{0,3}$/, '');
+  let t = quote.replace(/\s*[…\.]{0,3}$/, '');
   if (truncated || t.length < 20) {
-    const ps = [...html.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1].replace(/<[^>]+>/g, '')).filter((p) => p.length > 30 && !p.startsWith('스타트업 경영 코치'));
+    const ps = [...html.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1].replace(/<[^>]+>/g, '')).filter((p) => p.length > 30);
     t = ps[0] || t;
   }
   t = t.replace(MD_ESC, '$1').replace(/&#(\d+);/g, (m, c) => String.fromCharCode(Number(c)));
   t = t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   if (t.length > 110) t = t.slice(0, 108).replace(/\s+\S*$/, '') + '…';
+  // 인사말·자기소개·연재 안내로 시작하면 글의 첫 내용으로 바꾼다. 판정도 뽑는 법도 검색 설명과 같은 것을 쓴다 (2027-01-01)
+  if (offContent(t)) t = describe(html, { min: 50, max: 110 });
   return t;
 }
 

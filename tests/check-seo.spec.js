@@ -1,7 +1,7 @@
 // 빌드 검사(scripts/check-seo.mjs)가 정말 배포를 멈추는지 — 시험 글 6편으로 실제 prerender.mjs 를 돌려 작은 dist 를 만들고, 한 곳씩 망가뜨려 본다 (2027-01-01)
 import { test, expect } from '@playwright/test';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 // 시험 폴더 이름에는 테스트 제목(한글)이 들어간다. Node 24 의 cpSync·rmSync 는 윈도우의 한글 경로에서 통째로 죽으므로 쓰지 않는다
 
@@ -20,7 +20,16 @@ const node = (script, cwd) => new Promise((done) => {
   execFile(process.execPath, [resolve(script)], { cwd, encoding: 'utf8' }, (error, stdout, stderr) => done({ code: error ? error.code : 0, out: stdout + stderr }));
 });
 const put = (root, file, body) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), body); };
-const copy = (from, to) => { for (const f of readdirSync(from, { recursive: true, withFileTypes: true })) if (f.isFile()) { const at = join(f.parentPath, f.name); put(to, at.slice(from.length + 1), readFileSync(at)); } };
+// 폴더를 옮겨 적으면서 changed 에 적은 파일만 다른 글자로(null 이면 빼고) 쓴다. 방금 쓴 파일을 다시 쓰면 윈도우가 아직 붙잡고 있어 가끔 실패하고(UNKNOWN … open),
+// 이 테스트가 실패하면 매일 발행도 멈추므로, 같은 파일을 두 번 쓰지 않는다
+const copy = (from, to, changed = {}) => {
+  for (const f of readdirSync(from, { recursive: true, withFileTypes: true }).filter((x) => x.isFile())) {
+    const at = join(f.parentPath, f.name);
+    const file = at.slice(from.length + 1).replaceAll('\\', '/');
+    const body = file in changed ? changed[file] : readFileSync(at);
+    if (body !== null) put(to, file, body);
+  }
+};
 
 async function build(root, open) {
   put(root, 'scripts/open-articles.json', JSON.stringify({ except: [], ...open }));
@@ -49,12 +58,11 @@ async function mustStop(base, cases, testInfo) {
   const list = Object.entries(cases);
   for (let i = 0; i < list.length; i += 6) {
     await Promise.all(list.slice(i, i + 6).map(async ([name, [file, change, message]], k) => {
-      const root = testInfo.outputPath(`case-${i + k}`);
-      copy(base, root);
-      const before = readFileSync(join(root, file), 'utf8');
+      const before = readFileSync(join(base, file), 'utf8');
       const after = change(before);
       expect(after, `${name}: 바꾼 것이 없음`).not.toBe(before);
-      if (after === null) unlinkSync(join(root, file)); else put(root, file, after);
+      const root = testInfo.outputPath(`case-${i + k}`);
+      copy(base, root, { [file]: after });
       const r = await node('scripts/check-seo.mjs', root);
       expect(r.out, name).toContain(message);
       expect(r.code, name).toBe(1);
@@ -63,7 +71,7 @@ async function mustStop(base, cases, testInfo) {
 }
 
 test('칼럼 열기: all 은 자기 주소, none 과 except 는 네이버 원문, 검색 제외 글은 사이트맵에 없다', async ({}, testInfo) => {
-  const [all, none, one, typo, stranger] = ['all', 'none', 'except', 'typo', 'stranger'].map((n) => testInfo.outputPath(n));
+  const [all, none, one, stranger] = ['all', 'none', 'except', 'stranger'].map((n) => testInfo.outputPath(n));
   await Promise.all([build(all, { open: 'all' }), build(none, { open: 'none' }), build(one, { open: 'all', except: ['102'] }), build(stranger, { open: 'all', except: ['999'] })]);
   const passed = await Promise.all([all, none, one, stranger].map((root) => node('scripts/check-seo.mjs', root)));
   for (const r of passed) { expect(r.out).toContain('검사 통과'); expect(r.code).toBe(0); }
@@ -81,11 +89,11 @@ test('칼럼 열기: all 은 자기 주소, none 과 except 는 네이버 원문
   expect(existsSync(join(none, 'dist/sitemap-articles.xml'))).toBe(false);
 
   // 낱말을 잘못 적으면 조용히 넘어가지 않는다 (만들기도 검사도 멈춤)
-  copy(all, typo);
-  for (const wrong of ['{ "open": "All" }', '{ "open": true }', '{}', '{ "open": "all", "except": "102" }', '{ "open": "all", "except": ["10 2"] }']) {
-    put(typo, 'scripts/open-articles.json', wrong);
-    for (const r of await Promise.all(['scripts/prerender.mjs', 'scripts/check-seo.mjs'].map((s) => node(s, typo)))) { expect(r.out, wrong).toContain('open-articles.json'); expect(r.code, wrong).not.toBe(0); }
-  }
+  await Promise.all(['{ "open": "All" }', '{ "open": true }', '{}', '{ "open": "all", "except": "102" }', '{ "open": "all", "except": ["10 2"] }'].map(async (wrong, k) => {
+    const typo = testInfo.outputPath(`typo-${k}`);
+    copy(all, typo, { 'scripts/open-articles.json': wrong });
+    for (const script of ['scripts/prerender.mjs', 'scripts/check-seo.mjs']) { const r = await node(script, typo); expect(r.out, wrong).toContain('open-articles.json'); expect(r.code, wrong).not.toBe(0); }
+  }));
 });
 
 test('빌드 검사: 깨진 글자나 나쁜 첫머리가 있으면 배포를 멈춘다', async ({}, testInfo) => {

@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { experience, services, profile, cases, process as steps, faq, stats, offers, caseCards, postCta } from '../src/lib/site.js';
-import { nextReads, toBrunchBooks } from '../src/lib/posts.js';
+import { label as catName, nextReads, toBrunchBooks } from '../src/lib/posts.js';
 import { describe, plain } from './describe.mjs';
 import { readOpen } from './open-articles.mjs';
 
@@ -30,6 +30,7 @@ const MOBIINSIDE = 'https://www.mobiinside.co.kr/author/ultramsw67/';
 if (!existsSync(join(DIST, 'index.html'))) { console.error('dist/index.html 이 없습니다. vite build 먼저 실행하세요.'); process.exit(1); }
 const template = readFileSync(join(DIST, 'index.html'), 'utf8');
 const posts = JSON.parse(readFileSync(join(POSTS, 'index.json'), 'utf8'));
+const { isOpen } = readOpen();   // 구글·AI 검색에 여는 스위치 (scripts/open-articles.json, 2027-01-01). 잘못 적혀 있으면 아무것도 쓰기 전에 멈춘다
 // 브런치 글 (public/brunch.json) — 목록 페이지에 함께 싣는다. 본문은 브런치에 있으므로 링크만
 const BRUNCH_FILE = resolve('public/brunch.json');
 const brunch = existsSync(BRUNCH_FILE) ? JSON.parse(readFileSync(BRUNCH_FILE, 'utf8')) : { posts: [], profile: {} };
@@ -184,13 +185,9 @@ render({
   body: `<main class="wrap page"><h1>앞서간 회사들의 케이스 스터디에서 우리 회사에 맞는 성장 전략을 찾습니다</h1><p>스타트업 경영 코치 ${AUTHOR}의 블로그 사례 글 ${seriesData.total}편을 연재별로 모았습니다.${brunchBooks.length ? ` 한 권으로 이어 읽는 브런치북 ${brunchBooks.length}권(${brunchBookTotal}편)도 아래에 함께 두었습니다.` : ''}</p>${seriesData.series.map((x) => `<h2>${esc(x.name)} (${x.items.length}편)</h2><p>${esc(x.desc)}</p><ol>${x.items.map((i) => `<li>${i.no}편 · ${esc(i.subject)} · ${fmt(i.date)} — <a href="${esc(i.url)}" rel="noreferrer">${esc(i.title)}</a></li>`).join('')}</ol>`).join('')}${brunchBooks.length ? `<h2>브런치북</h2><p>브런치에 한 권으로 엮은 이야기입니다. 1화부터 차례로 읽도록 앞 회차부터 보여 드립니다.</p>${brunchBooks.map((b) => `<h3>${esc(b.name)} (${b.items.length}편${b.done ? ' · 완결' : ''})</h3>${b.desc ? `<p>${esc(b.desc)}</p>` : ''}<ol>${b.items.map((i) => `<li>${i.no}화 · ${fmt(i.date)} — <a href="${esc(i.url)}" rel="noreferrer">${esc(i.title)}</a></li>`).join('')}</ol>`).join('')}` : ''}<p><a href="/articles">글 전체 보기</a> · <a href="/consulting">상담</a></p></main>`,
 });
 
-const CATEGORY_NAMES = { '사업모델·가격-전략': '사업모델·가격 전략', '투자유치·정부지원사업': '투자유치·정부지원사업', '1인-기업-AI-활용': '1인 기업 AI 활용', 'MVP·PMF-실전-전술': 'MVP·PMF 실전 전술', '창업자-멘탈·조직': '창업자 멘탈·조직', 'Startup_Business': '기타' };
-const catName = (c) => CATEGORY_NAMES[c] || c;
-
 // 5) 글 상세
 let n = 0;
 const summaries = {};
-const { isOpen } = readOpen();   // 구글·AI 검색에 여는 스위치 (scripts/open-articles.json, 2027-01-01)
 const reads = nextReads(posts);  // 글 아래 「이어서 읽기」 3편 — 화면(ArticleDetail.jsx)과 같은 함수
 const inSitemap = [];
 for (const p of posts) {
@@ -282,7 +279,7 @@ const llms = [
   `- [RSS](${SITE}/rss.xml)`,
   '',
   ...Object.entries(byCategory).flatMap(([cat, list]) => [
-    `## 칼럼: ${CATEGORY_NAMES[cat] || cat} (${list.length}편 중 최근 8편)`,
+    `## 칼럼: ${catName(cat)} (${list.length}편 중 최근 8편)`,
     ...list.slice(0, 8).map((p) => `- [${p.title}](${SITE}/articles/${p.id}) (${p.date}): ${summaries[p.id] || p.excerpt || ''}`),
     '',
   ]),

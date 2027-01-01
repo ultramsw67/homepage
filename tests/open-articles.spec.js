@@ -88,6 +88,8 @@ test('글 페이지: 「이어서 읽기」 3편이 화면에도 미리 만든 H
     await expect(page.locator('.related .eyebrow')).toHaveText('이어서 읽기');
     await expect(page.locator(cards)).toHaveCount(3);
     expect(await linkIds(page, cards), p.title).toEqual(ids(reads.get(p.id)));
+    // 좁은 카드에서도 주제는 한 줄이고 카드 밖으로 나가지 않는다 (자리가 모자라면 날짜가 다음 줄로)
+    expect(await page.locator('.related .chip').evaluateAll((els) => els.filter((e) => e.offsetHeight > 40 || e.offsetWidth > e.parentElement.clientWidth).map((e) => e.textContent)), p.title).toEqual([]);
   }
   // 눌러서 옮겨 가면 그 글의 3편으로 바뀐다
   const to = reads.get(picks.at(-1).id)[0];

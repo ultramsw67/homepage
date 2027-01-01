@@ -1,7 +1,7 @@
 // 글 설명(구글·AI 검색에 나가는 글자)이 다시 깨지지 않게 — 브라우저 없이 scripts/describe.mjs 만 본다 (2027-01-01). 빌드 검사는 check-seo.spec.js
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { badStart, decode, describe, greets, hasEntity, plain } from '../scripts/describe.mjs';
+import { badStart, decode, describe, greets, hasEntity, offContent, plain } from '../scripts/describe.mjs';
 
 // 80~155자인 본문 한 문단 (시험용으로 지은 글)
 const CONTENT = '구독자가 10만 명을 넘었는데도 이 회사는 3년째 적자입니다. 돈을 내는 사람과 쓰는 사람이 다르기 때문입니다. 오늘은 그 차이를 숫자로 하나씩 따져 보겠습니다.';
@@ -78,17 +78,21 @@ test('문장이 모자란 글(표·목록·소제목·새해 인사·사진)도 
 });
 
 test('나쁜 첫머리 기준이 글을 잘못 잡지 않는다', () => {
-  for (const s of ['안녕하세요. 오늘은 가격 이야기입니다.', '스타트업 경영 코치 수드입니다. 매출이 늘었습니다.', '초기 창업자를 돕는 스타트업 경영 코치 수드(SOOD)입니다.', '[수드의 BM 해부 20편] 말해보카는 어떻게 돈을 벌까요?', '한 회사의 돈 버는 구조를 하나씩 분석해보는 연재입니다. 말해보카는', '(soodcoach.com) 매출이 늘었습니다.']) expect(badStart(s), s).toBe(true);
-  for (const s of ['스타트업 코치를 찾는 대표가 늘었습니다.', '수드가 권하는 방법은 세 가지입니다.', '[2026년 예비창업패키지] 모집이 시작됐습니다.', '웹툰 연재 작가를 모으는 플랫폼은 고정비가 낮습니다.', 'soodcoach.com 에서 3분 진단을 해 볼 수 있습니다.', CONTENT]) { expect(badStart(s), s).toBe(false); expect(greets(s), s).toBe(false); }
-  for (const s of ['좋은 아침입니다. 오늘은', '새해 복 많이 받으세요! 올해는', '벌써 금요일이네요. 이번 주는']) expect(greets(s), s).toBe(true);
+  for (const s of ['안녕하세요. 오늘은 가격 이야기입니다.', '스타트업 경영 코치 수드입니다. 매출이 늘었습니다.', '초기 창업자를 돕는 스타트업 경영 코치 수드(SOOD)입니다.', '[수드의 BM 해부 20편] 말해보카는 어떻게 돈을 벌까요?', '한 회사의 돈 버는 구조를 하나씩 분석해보는 연재입니다. 말해보카는', '(soodcoach.com) 매출이 늘었습니다.']) { expect(badStart(s), s).toBe(true); expect(offContent(s), s).toBe(true); }
+  for (const s of ['스타트업 코치를 찾는 대표가 늘었습니다.', '수드가 권하는 방법은 세 가지입니다.', '[2026년 예비창업패키지] 모집이 시작됐습니다.', '웹툰 연재 작가를 모으는 플랫폼은 고정비가 낮습니다.', 'soodcoach.com 에서 3분 진단을 해 볼 수 있습니다.', CONTENT]) { expect(badStart(s), s).toBe(false); expect(greets(s), s).toBe(false); expect(offContent(s), s).toBe(false); }
+  for (const s of ['좋은 아침입니다. 오늘은', '새해 복 많이 받으세요! 올해는', '벌써 금요일이네요. 이번 주는']) { expect(greets(s), s).toBe(true); expect(offContent(s), s).toBe(true); }
+  expect(offContent('이 글은 브런치에 먼저 포스팅하여 많은 공감을 받은 이야기입니다. 리더의 자리는')).toBe(true);
+  expect(offContent('이 글은 초기 스타트업 대표님이 자금을 소진하는 실수를 피하도록 돕기 위해 썼습니다. 먼저')).toBe(false);
 });
 
-test('지금 실린 글 전체의 설명이 기준에 맞는다', () => {
-  for (const { id } of JSON.parse(readFileSync('public/posts/index.json', 'utf8'))) {
+test('지금 실린 글 전체의 설명과 카드 요약이 기준에 맞는다', () => {
+  for (const { id, excerpt } of JSON.parse(readFileSync('public/posts/index.json', 'utf8'))) {
     const { html } = JSON.parse(readFileSync(`public/posts/${id}.json`, 'utf8'));
     const d = describe(html);
     expect(hasEntity(d), `${id}: ${d}`).toBe(false);
     expect(badStart(d), `${id}: ${d}`).toBe(false);
     expect(d.length, `${id}: ${d}`).toBeLessThanOrEqual(155);
+    expect(badStart(excerpt), `${id} 카드 요약: ${excerpt}`).toBe(false);
+    expect(excerpt.length, `${id} 카드 요약: ${excerpt}`).toBeLessThanOrEqual(110);
   }
 });

@@ -1,5 +1,5 @@
 // 글 설명을 본문에서 뽑는 한 곳 (2027-01-01)
-// 쓰는 곳: prerender.mjs(검색 설명·공유 카드·JSON-LD·rss.xml·llms.txt) · build-search.mjs(검색 자료의 글자) · check-seo.mjs(빌드 검사)
+// 쓰는 곳: prerender.mjs(검색 설명·공유 카드·JSON-LD·rss.xml·llms.txt) · import-blog.mjs(글 목록 카드 요약) · build-search.mjs(검색 자료의 글자) · check-seo.mjs(빌드 검사)
 // 왜: 본문의 대괄호는 &#91; 로 저장되는데, 풀지 않은 채 한 번 더 바꿔서 21편 설명이 「&amp;#91;수드의 BM 해부…」로 나갔다.
 //     인사말·연재 안내로 시작하는 설명도 많아 검색 결과만 보고는 무슨 글인지 알기 어려웠다.
 // 원칙
@@ -99,12 +99,15 @@ function trimOpening(s) {
   return t;
 }
 const isGreeting = (s) => s.length <= 100 && GREETING.some((re) => re.test(s));
+const isOrigin = (s) => s.length <= 100 && ORIGIN.some((re) => re.test(s));
 
 // ── 빌드 검사(check-seo.mjs)와 테스트가 함께 쓰는 기준 ──
 // 설명이 인사·자기소개·연재 안내·사이트 주소로 시작하는가. 아래 usable() 이 모든 문장에서 이것을 걷어내므로 describe() 결과는 늘 false
 export const badStart = (s = '') => trimOpening(s) !== s.trim();
 // 설명이 요일·날씨·명절 인사로 시작하는가. 글 전체가 새해 인사인 글도 있을 수 있어 알리기만 하고 배포는 막지 않는다
 export const greets = (s = '') => isGreeting(sentences(s)[0] || '');
+// 글 목록 카드 요약이 글 내용이 아닌 것으로 시작하는가 — 위 둘에 「이 글은 브런치에 먼저…」 같은 글 안내까지. describe() 가 첫머리에서 건너뛰는 것과 같다
+export const offContent = (s = '') => badStart(s) || greets(s) || isOrigin(sentences(s)[0] || '');
 // 사람이 읽는 글자에 글자 표시(&#91; &quot; 등)가 남았는가
 export const hasEntity = (s = '') => /&(?:#|(?:amp|lt|gt|quot|apos|nbsp);)/i.test(s);
 
@@ -116,7 +119,7 @@ function usable(one, { opening = false, loose = false } = {}) {
   if (hasEntity(s)) return '';                                                             // 글자 표시를 설명하는 글이면 진짜 본문 글자지만, 설명에서는 깨진 것으로 보인다
   if (loose) return s;
   if (s.length <= 60 && ASIDE.some((re) => re.test(s))) return '';
-  if (s.length <= 100 && ORIGIN.some((re) => re.test(s))) return '';
+  if (isOrigin(s)) return '';
   return opening && isGreeting(s) ? '' : s;
 }
 

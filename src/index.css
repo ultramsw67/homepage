@@ -428,6 +428,9 @@ html.js #root > .page { display: none; }
 .prev-next .older { text-align: right; }
 .related .eyebrow { margin-bottom: 16px; }
 .reading .related .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 글 아래 카드는 폭이 좁다 — 주제는 한 줄로 두고, 자리가 모자라면 날짜가 다음 줄로 (2027-01-01) */
+.related .meta { flex-wrap: wrap; row-gap: 6px; }
+.related .chip { white-space: nowrap; }
 
 .not-found h1 { font-size: 34px; margin: 8px 0 12px; }
 .not-found .button { margin-top: 24px; }

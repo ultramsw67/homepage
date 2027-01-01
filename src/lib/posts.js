@@ -6,6 +6,7 @@ export const CATEGORY_LABELS = {
   '창업자-멘탈·조직': '창업자 멘탈·조직',
   'Startup_Business': '기타',
   '에피소드': '에피소드',
+  '창업-현장': '창업 현장',
 };
 
 export const CATEGORY_ORDER = ['사업모델·가격-전략', '투자유치·정부지원사업', '1인-기업-AI-활용', 'MVP·PMF-실전-전술', '창업자-멘탈·조직'];
