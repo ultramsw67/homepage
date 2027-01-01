@@ -2,11 +2,12 @@
 // 검색엔진(특히 네이버)과 AI 검색 수집기(GPTBot·ClaudeBot·PerplexityBot 등, 대부분 자바스크립트를 실행하지 않음)가
 // 자바스크립트 없이도 소개·서비스·글 본문을 읽을 수 있게 하기 위한 것. React 는 로드 후 #root 를 다시 그린다.
 // 실행: node scripts/prerender.mjs  (package.json build 에서 vite build 뒤에 자동 실행)
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { experience, services, profile, cases, process as steps, faq, stats, offers, caseCards, postCta } from '../src/lib/site.js';
-import { toBrunchBooks } from '../src/lib/posts.js';
+import { nextReads, toBrunchBooks } from '../src/lib/posts.js';
 import { describe, plain } from './describe.mjs';
+import { readOpen } from './open-articles.mjs';
 
 const SITE = 'https://soodcoach.com';
 const DIST = resolve('dist');
@@ -189,6 +190,9 @@ const catName = (c) => CATEGORY_NAMES[c] || c;
 // 5) 글 상세
 let n = 0;
 const summaries = {};
+const { isOpen } = readOpen();   // 구글·AI 검색에 여는 스위치 (scripts/open-articles.json, 2027-01-01)
+const reads = nextReads(posts);  // 글 아래 「이어서 읽기」 3편 — 화면(ArticleDetail.jsx)과 같은 함수
+const inSitemap = [];
 for (const p of posts) {
   const file = join(POSTS, `${p.id}.json`);
   if (!existsSync(file)) continue;
@@ -197,28 +201,37 @@ for (const p of posts) {
   // 설명: 인사말·연재 안내·그림 설명을 건너뛰고 글의 첫 내용부터 80~155자 (scripts/describe.mjs, 2027-01-01). rss.xml·llms.txt 도 이 글자를 쓴다
   const description = describe(full.html) || p.title;
   summaries[p.id] = description;
+  // 원본 표시: 열린 글은 홈페이지 주소, 닫힌 글은 네이버 블로그 원문 (2027-01-01 수드님 결정, 그전 10/2 ~ 12/31 은 모두 네이버).
+  // 네이버 글 주소는 본문 없는 틀에 noindex 라 구글이 따르지 않았고, 구글은 색인한 글마다 홈페이지 주소를 원본으로 골랐다.
+  // 네이버 블로그 검색은 robots.txt 의 Yeti /articles/ 차단과 IndexNow 칼럼 제외가 지킨다 — 이 둘은 스위치와 상관없이 늘 둔다.
+  const original = isOpen(p.id) ? url : p.url;
   const ld = {
     '@type': 'BlogPosting', '@id': `${url}#article`, headline: p.title, description, url,
-    mainEntityOfPage: p.url, datePublished: p.date, dateModified: p.date, inLanguage: 'ko', articleSection: catName(p.category),
+    mainEntityOfPage: original, datePublished: p.date, dateModified: p.date, inLanguage: 'ko', articleSection: catName(p.category),
     image: p.thumb ? [p.thumb] : [DEFAULT_IMAGE], author: personRef, publisher: orgRef, isPartOf: { '@id': WEBSITE_ID }, isBasedOn: p.url,
   };
-  // 원본 표시는 네이버 블로그 원문으로 (2026-10-02). 같은 글이 두 곳에 있어 검색엔진이 블로그를 원본으로 보므로,
-  // 홈페이지 사본은 검색 경쟁에서 빠지고 블로그 검색을 지킨다. og:url 은 홈페이지 주소 그대로 — 링크드인 공유 카드가 홈페이지로 오게
   // 본문이 거의 없는 글(인사·이벤트 글 등)은 검색에 내보내지 않는다 — 빈약한 페이지가 사이트 평가를 깎지 않게 (2026-10-05, check-seo.mjs 와 같은 200자 기준)
   const thin = plain(full.html).length < 200;
+  if (isOpen(p.id) && !thin) inSitemap.push(p);
   render({
     noindex: thin,
-    canonicalUrl: p.url,
+    canonicalUrl: original,   // og:url 은 늘 홈페이지 주소 — 링크드인 공유 카드가 홈페이지로 오게
     path: `/articles/${p.id}`,
     title: `${p.title} | ${BRAND}`,
     description,
     type: 'article',
     image: p.thumb || OG_IMAGE,
     head: `    <meta property="article:published_time" content="${p.date}" />\n    <meta property="article:author" content="${AUTHOR}" />\n    <meta property="article:section" content="${esc(catName(p.category))}" />\n    ${graph(ld, crumbs([{ name: '칼럼', path: '/articles' }, { name: p.title, path: `/articles/${p.id}` }]))}\n`,
-    body: `<article class="wrap page reading"><header class="article-head"><p class="eyebrow">${esc(catName(p.category))}</p><h1>${esc(p.title)}</h1><p class="muted">${fmt(p.date)} · <a href="/about">${AUTHOR}</a> (스타트업 경영 코치, ${BRAND})</p></header><div class="article-body">${full.html}</div>${postCta[p.id] ? `<div class="article-cta" data-from="${postCta[p.id].from}"><div><strong>이 주제로 고민 중이라면</strong><p>${esc(postCta[p.id].text)}</p></div><a class="button primary" href="/consulting?from=${postCta[p.id].from}#contact">${esc(postCta[p.id].button)}</a></div>` : ''}<p><a href="${esc(p.url)}" rel="noreferrer">네이버 블로그 원문 보기</a> · <a href="/articles">글 목록</a> · <a href="/consulting">1:1 경영 상담</a></p></article>`,
+    body: `<article class="wrap page reading"><header class="article-head"><p class="eyebrow">${esc(catName(p.category))}</p><h1>${esc(p.title)}</h1><p class="muted">${fmt(p.date)} · <a href="/about">${AUTHOR}</a> (스타트업 경영 코치, ${BRAND})</p></header><div class="article-body">${full.html}</div>${postCta[p.id] ? `<div class="article-cta" data-from="${postCta[p.id].from}"><div><strong>이 주제로 고민 중이라면</strong><p>${esc(postCta[p.id].text)}</p></div><a class="button primary" href="/consulting?from=${postCta[p.id].from}#contact">${esc(postCta[p.id].button)}</a></div>` : ''}<p><a href="${esc(p.url)}" rel="noreferrer">네이버 블로그 원문 보기</a> · <a href="/articles">글 목록</a> · <a href="/consulting">1:1 경영 상담</a></p><section class="related"><p class="eyebrow">이어서 읽기</p><ul>${reads.get(p.id).map(postLink).join('')}</ul></section></article>`,
   });
   n++;
 }
+
+// 5-1) 칼럼 사이트맵 (2027-01-01) — 열린 글만, 검색 제외 글은 뺀다. lastmod 는 글 날짜. 열린 글이 없으면 파일도 없다.
+// 네이버가 읽는 sitemap.xml·robots.txt 에는 적지 않는다. 구글 서치콘솔에만 이 주소를 따로 알린다.
+const ARTICLE_MAP = join(DIST, 'sitemap-articles.xml');
+if (existsSync(ARTICLE_MAP)) unlinkSync(ARTICLE_MAP);
+if (inSitemap.length) writeFileSync(ARTICLE_MAP, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${inSitemap.map((p) => `  <url><loc>${SITE}/articles/${p.id}</loc><lastmod>${p.date}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 
 // 6) 404 (Firebase 가 없는 주소에 404 상태로 보여 줌. React 가 NotFound 화면을 그린다)
 render({
@@ -279,4 +292,4 @@ const llms = [
 ].join('\n');
 writeFileSync(join(DIST, 'llms.txt'), llms);
 
-console.log(`prerendered: 7 pages + ${n} articles + 404.html, rss.xml (${Math.min(50, posts.length)} items), llms.txt (${llms.length} chars)`);
+console.log(`prerendered: 7 pages + ${n} articles + 404.html, rss.xml (${Math.min(50, posts.length)} items), llms.txt (${llms.length} chars), sitemap-articles.xml (${inSitemap.length ? `${inSitemap.length}편` : '없음'})`);

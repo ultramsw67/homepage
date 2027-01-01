@@ -144,6 +144,15 @@
         ]
       },
       {
+        "source": "/sitemap-articles.xml",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "/llms.txt",
         "headers": [
           {

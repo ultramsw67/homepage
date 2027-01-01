@@ -209,7 +209,7 @@ const urls = [
   { u: '/consulting', m: today, f: 'monthly', p: '0.6' },
   { u: '/check', m: today, f: 'monthly', p: '0.7' },
   { u: '/free', m: today, f: 'monthly', p: '0.5' },
-  // 글 페이지는 원본 표시가 네이버 블로그라 사이트맵에 넣지 않는다 (2026-10-02, 사이트맵에는 원본 주소만)
+  // 개별 글은 여기 넣지 않는다 — 네이버도 읽는 파일이다. 구글에 알릴 글은 prerender.mjs 가 sitemap-articles.xml 에 따로 쓴다 (2027-01-01)
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((x) => `  <url><loc>${SITE}${x.u}</loc><lastmod>${x.m}</lastmod><changefreq>${x.f}</changefreq><priority>${x.p}</priority></url>`).join('\n')}\n</urlset>\n`;
 writeFileSync(resolve('public/sitemap.xml'), sitemap);

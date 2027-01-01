@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { loadIndex, loadPost, label, formatDate } from '../lib/posts';
+import { loadIndex, loadPost, label, formatDate, nextReads } from '../lib/posts';
 import { profile } from '../lib/site';
 import { Q, CATEGORY_Q, POST_SHEET, SHEETS } from '../lib/check';
 import { trackEvent } from '../lib/analytics';
@@ -35,6 +35,8 @@ export default function ArticleDetail() {
   }, [id]);
 
   useEffect(() => { if (post?.title) document.title = post.title + ' | 수트와후드 SOOD'; }, [post]);
+  // 이어서 읽기 3편 — 미리 만든 HTML(prerender.mjs)과 같은 함수라 같은 글이 나온다 (2027-01-01)
+  const reads = useMemo(() => nextReads(index).get(id) || [], [index, id]);
 
   if (post === undefined) return <div className="wrap page"><p className="muted">글을 불러오는 중입니다.</p></div>;
   if (post === null) return (
@@ -48,7 +50,6 @@ export default function ArticleDetail() {
   const pos = index.findIndex((p) => p.id === post.id);
   const newer = pos > 0 ? index[pos - 1] : null;
   const older = pos >= 0 && pos < index.length - 1 ? index[pos + 1] : null;
-  const related = index.filter((p) => p.category === post.category && p.id !== post.id).slice(0, 3);
 
   return (
     <article className="wrap page reading">
@@ -88,10 +89,10 @@ export default function ArticleDetail() {
           {newer ? <Link to={'/articles/' + newer.id}><span>다음 글</span>{newer.title}</Link> : <span />}
           {older ? <Link to={'/articles/' + older.id} className="older"><span>이전 글</span>{older.title}</Link> : <span />}
         </nav>
-        {related.length > 0 && (
+        {reads.length > 0 && (
           <section className="related">
-            <p className="eyebrow">같은 카테고리의 글</p>
-            <div className="post-grid">{related.map((p) => <PostCard key={p.id} post={p} />)}</div>
+            <p className="eyebrow">이어서 읽기</p>
+            <div className="post-grid">{reads.map((p) => <PostCard key={p.id} post={p} />)}</div>
           </section>
         )}
       </footer>

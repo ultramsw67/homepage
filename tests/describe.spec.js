@@ -1,8 +1,6 @@
-// 글 설명(구글·AI 검색에 나가는 글자)이 다시 깨지지 않게 — 브라우저 없이 scripts/describe.mjs 와 빌드 검사만 본다 (2027-01-01)
+// 글 설명(구글·AI 검색에 나가는 글자)이 다시 깨지지 않게 — 브라우저 없이 scripts/describe.mjs 만 본다 (2027-01-01). 빌드 검사는 check-seo.spec.js
 import { test, expect } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { badStart, decode, describe, greets, hasEntity, plain } from '../scripts/describe.mjs';
 
 // 80~155자인 본문 한 문단 (시험용으로 지은 글)
@@ -32,6 +30,21 @@ test('인사말·자기소개·연재 안내·사이트 주소·그림 설명·�
   }
   // 한 문단에 이어 쓴 것도
   expect(describe(p(`안녕하세요. 스타트업 경영 코치 수드입니다. &#91;수드의 BM 해부 20편&#93; 한 회사의 돈 버는 구조를 하나씩 분석해보는 연재입니다. ${CONTENT}`))).toBe(CONTENT);
+});
+
+test('글이 어디서 왔는지 알리는 문장은 건너뛰고, 무엇을 다루는지 말하는 문장은 남긴다', () => {
+  // 224217383142 · 224113903468 에 실제로 있는 문장
+  const cross = '이 글은 브런치에 먼저 포스팅하여 많은 공감을 받은 이야기입니다. 이미 누군가를 이끌어본 분들, 그리고 앞으로 그런 자리에 서게 될 분들 모두와 나누고 싶어 블로그에도 포스팅합니다.';
+  const based = '이 글은 실제 경험을 바탕으로 작성되었으며, 어느 대표의 시행착오가 누군가에겐 지름길이 되길 바랍니다';
+  for (const origin of [cross, based]) {
+    expect(describe(`${p(origin)}\n${p(CONTENT)}`), origin).toBe(CONTENT);
+    expect(describe(p(`${origin.replace(/([^.])$/, '$1.')} ${CONTENT}`)), origin).toBe(CONTENT);
+  }
+  // 224493529281 · 224202985728 에 실제로 있는 문장 (둘 다 글 내용이라 그대로 첫머리에 둔다)
+  for (const about of [
+    "이 글은 초기 스타트업 대표님과 예비 창업자가 '완벽한 제품'을 만들려다 자금을 소진하는 실수를 피하도록 돕기 위해 썼습니다.",
+    "이 자료는 단순히 자금 조달 방법을 나열하는 것이 아니라, 당신의 회사가 '서류를 잘 쓰는 회사'가 될 것인지 '물건을 잘 파는 회사'가 될 것인지에 대한 답을 담고 있습니다.",
+  ]) expect(describe(`${p(about)}\n${p(CONTENT)}`).startsWith(about), about).toBe(true);
 });
 
 test('80~155자에서 문장 끝으로 끊고, 안 되면 낱말 끝에서 끊어 「…」', () => {
@@ -77,41 +90,5 @@ test('지금 실린 글 전체의 설명이 기준에 맞는다', () => {
     expect(hasEntity(d), `${id}: ${d}`).toBe(false);
     expect(badStart(d), `${id}: ${d}`).toBe(false);
     expect(d.length, `${id}: ${d}`).toBeLessThanOrEqual(155);
-  }
-});
-
-// 빌드 검사가 정말 멈추는지: 글 한 편짜리 dist 를 만들어 check-seo.mjs 를 돌려 본다
-test('빌드 검사: 깨진 글자나 나쁜 첫머리가 있으면 배포를 멈춘다', ({}, testInfo) => {
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const run = (name, { desc = CONTENT, attr = esc(desc), og = attr, ld = desc, rss = esc(desc), llms = desc, robots = 'index, follow' } = {}) => {
-    const root = testInfo.outputPath(name);
-    const put = (file, body) => { mkdirSync(dirname(join(root, 'dist', file)), { recursive: true }); writeFileSync(join(root, 'dist', file), body); };
-    put('favicon.ico', '');
-    put('rss.xml', `<rss><channel><item><description>${rss}</description></item></channel></rss>`);
-    put('llms.txt', `- [시험 글](https://soodcoach.com/articles/1) (2027-01-01): ${llms}\n`);
-    put('articles/1/index.html', `<html><head><title>시험 글</title><meta name="robots" content="${robots}" /><meta name="description" content="${attr}" /><meta property="og:description" content="${og}" /><meta name="twitter:description" content="${attr}" /><meta property="og:image" content="https://example.com/a.png" /><link rel="canonical" href="https://blog.naver.com/ultramsw67/1" /><script type="application/ld+json">${JSON.stringify({ '@graph': [{ '@type': 'BlogPosting', description: ld }] })}</script></head><body><h1>시험 글</h1><p>${CONTENT.repeat(3)}</p></body></html>`);
-    const r = spawnSync(process.execPath, [resolve('scripts/check-seo.mjs')], { cwd: root, encoding: 'utf8' });
-    return { code: r.status, out: r.stdout + r.stderr };
-  };
-  const good = run('good');
-  expect(good.out).toContain('검사 통과');
-  expect(good.code).toBe(0);
-  const series = '[수드의 BM 해부 20편] 한 회사의 돈 버는 구조를 하나씩 분석해보는 연재입니다. 말해보카는 광고를 크게 늘렸는데도 지난해 적자를 냈습니다.';
-  const cases = {
-    twice: [{ attr: '&amp;#91;공고&amp;#93; ' + CONTENT }, 'description 에 깨진 글자'],
-    raw: [{ attr: '&#91;공고&#93; ' + CONTENT }, 'description 에 깨진 글자'],
-    noindex: [{ attr: '&amp;#91;공고&amp;#93; ' + CONTENT, robots: 'noindex, follow' }, 'description 에 깨진 글자'],
-    og: [{ og: '다른 설명' }, '서로 다르거나 빠짐'],
-    ld: [{ ld: '&#91;공고&#93; ' + CONTENT }, 'JSON-LD 설명에 깨진 글자'],
-    rss: [{ rss: '&amp;#91;공고&amp;#93; ' + CONTENT }, '/rss.xml: 설명에 깨진 글자'],
-    llms: [{ llms: '&#91;공고&#93; ' + CONTENT }, '/llms.txt: 설명에 깨진 글자'],
-    series: [{ desc: series }, '인사말·연재 안내로 시작'],
-    hello: [{ desc: `안녕하세요. 스타트업 경영 코치 수드입니다. ${CONTENT}` }, '인사말·연재 안내로 시작'],
-    site: [{ desc: `(soodcoach.com) ${CONTENT}` }, '인사말·연재 안내로 시작'],
-  };
-  for (const [name, [input, message]] of Object.entries(cases)) {
-    const r = run(name, input);
-    expect(r.out, name).toContain(message);
-    expect(r.code, name).toBe(1);
   }
 });

@@ -18,6 +18,54 @@ export function formatDate(iso) {
   return `${y}.${m}.${d}`;
 }
 
+// 글을 주제별로 묶는다: [[주제, 글들], …] — 주제 차례는 CATEGORY_ORDER, 나머지는 이름순. 묶음 안의 글 차례는 받은 그대로
+export function byTopic(posts) {
+  const groups = new Map();
+  for (const p of posts) { if (!groups.has(p.category)) groups.set(p.category, []); groups.get(p.category).push(p); }
+  const rest = [...groups.keys()].filter((c) => !CATEGORY_ORDER.includes(c)).sort();
+  return [...CATEGORY_ORDER, ...rest].filter((c) => groups.has(c)).map((c) => [c, groups.get(c)]);
+}
+
+// 글 아래 「이어서 읽기」 3편 (2027-01-01) → Map(글 번호 → 글 3편, 새 글부터)
+// 화면(ArticleDetail)·미리 만든 HTML(prerender.mjs)·빌드 검사(check-seo.mjs)가 이 함수 하나를 함께 쓴다.
+// 고르는 차례: ① 같은 주제의 바로 앞 글과 뒤 글 ② 주제에 혼자뿐인 글을 맡았으면 그 글 ③ 같은 주제에서 날짜가 가까운 글 ④ 다른 주제에서 날짜가 가까운 글
+// ①과 ②가 늘 먼저 들어가므로, 새 주제의 글이 한 편만 들어와도 모든 글이 다른 글에서 링크를 받는다.
+// 날짜와 글 번호만 보고 정하므로 글이 그대로면 몇 번을 빌드해도 결과가 같다.
+export function nextReads(posts, count = 3) {
+  const line = [...posts].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id));
+  const at = new Map(line.map((p, i) => [p, i]));
+  const day = (p) => Date.parse(p.date) / 864e5 || 0;
+  // list 의 i 번째 글에서 날짜가 가까운 차례로 하나씩 (똑같이 가까우면 새 글 먼저)
+  function* near(list, i) {
+    const t = day(list[i]);
+    let older = i - 1;
+    let newer = i + 1;
+    while (older >= 0 || newer < list.length) {
+      const back = older >= 0 ? t - day(list[older]) : Infinity;
+      const ahead = newer < list.length ? day(list[newer]) - t : Infinity;
+      yield ahead <= back ? list[newer++] : list[older--];
+    }
+  }
+  const topics = byTopic(line).map(([, list]) => list);
+  const sides = new Map(topics.flatMap((list) => list.map((p, i) => [p, [list[i - 1], list[i + 1]].filter(Boolean)])));
+  const guests = new Map(line.map((p) => [p, []]));
+  for (const [lone, ...others] of topics) {
+    if (others.length) continue;
+    for (const host of near(line, at.get(lone))) {
+      if (sides.get(host).length + guests.get(host).length < count) { guests.get(host).push(lone); break; }
+    }
+  }
+  const reads = new Map();
+  for (const list of topics) {
+    list.forEach((p, i) => {
+      const picks = new Set([...sides.get(p), ...guests.get(p)]);
+      for (const nearby of [near(list, i), near(line, at.get(p))]) for (const q of nearby) { if (picks.size >= count) break; picks.add(q); }
+      reads.set(p.id, [...picks].sort((a, b) => at.get(b) - at.get(a)));
+    });
+  }
+  return reads;
+}
+
 let indexPromise;
 export function loadIndex() {
   if (!indexPromise) {

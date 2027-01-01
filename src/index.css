@@ -617,6 +617,13 @@ html.js #root > .page { display: none; }
 .hero-hand { display: block; margin-top: 20px; max-width: 300px; height: auto; }
 /* 글 목록·연재 목록 아래 자문 안내 (2026-11-12, 지시서 v3 5단계) */
 .list-cta { margin-top: clamp(36px, 4vw, 56px); }
+/* 글 목록 아래 접어 둔 전체 제목 (2027-01-01): 접는 줄은 「자주 묻는 질문」, 제목 줄은 사례 연재의 모양 그대로. 펼치면 주제가 나오고, 고른 주제만 열린다 */
+.title-index { margin-top: clamp(36px, 4vw, 56px); }
+.title-index details details:last-child { border-bottom: 0; }
+.title-index details details summary { padding-block: 14px; font-size: 15.5px; }
+.title-index details details:not([open]) summary::after { transform: translateY(-70%) rotate(45deg); }
+.title-index .series-list { padding-bottom: 14px; }
+.title-index .series-list li { display: block; }
 .article-cta .button svg { margin-left: 6px; }
 
 /* 지시서 v3 8단계: 상담 페이지 사례 아래 링크드인 한 줄 */

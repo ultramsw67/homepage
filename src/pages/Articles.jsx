@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { loadIndex, loadBrunch, loadSearch, toBrunchPost, label, CATEGORY_ORDER } from '../lib/posts';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { loadIndex, loadBrunch, loadSearch, toBrunchPost, label, formatDate, byTopic, CATEGORY_ORDER } from '../lib/posts';
 import { profile } from '../lib/site';
 import PostCard from '../components/PostCard';
 import ColumnCta from '../components/ColumnCta';
@@ -11,6 +11,31 @@ const CHANNELS = [
   { key: 'blog', name: '네이버 블로그' },
   { key: 'brunch', name: '브런치' },
 ];
+
+// 접어 둔 전체 제목 (2027-01-01). 카드는 18편씩만 그려져 구글이 나머지 글의 링크를 보지 못했다 — 접혀 있어도 모든 글 링크가 여기 들어 있다.
+// 이 사이트에서 읽는 블로그 글만 싣고(브런치 글은 바깥 링크라 카드에만), 고른 채널·검색어와 상관없이 늘 그린다.
+const TitleIndex = memo(function TitleIndex({ posts }) {
+  return (
+    <div className="faq-list title-index">
+      <details>
+        <summary>블로그 글 전체 제목 보기</summary>
+        {byTopic(posts).map(([topic, list]) => (
+          <details key={topic}>
+            <summary>{label(topic)}</summary>
+            <ul className="series-list">
+              {list.map((p) => (
+                <li key={p.id}>
+                  <Link className="series-title" to={'/articles/' + p.id}>{p.title}</Link>{' '}
+                  <time className="series-meta" dateTime={p.date}>{formatDate(p.date)}</time>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </details>
+    </div>
+  );
+});
 
 export default function Articles() {
   const [posts, setPosts] = useState(null);
@@ -166,6 +191,7 @@ export default function Articles() {
         )
       )}
       {!posts && !error && <p className="muted">글을 불러오는 중입니다.</p>}
+      {posts && <TitleIndex posts={posts} />}
       {posts && <div className="list-cta"><ColumnCta title="글에서 다룬 문제를 내 회사에 맞춰 보고 싶다면" /></div>}
     </div>
   );
