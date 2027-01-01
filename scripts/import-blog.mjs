@@ -157,8 +157,9 @@ const noticeIds = new Set(notices.map((x) => x.logNo));
 const PROMO_FILE = resolve('scripts/blog-promo.json');
 const promos = existsSync(PROMO_FILE) ? JSON.parse(readFileSync(PROMO_FILE, 'utf8')) : [];
 // 일반 글에도 나오는 낱말(유료 광고·협찬 등)은 넣지 않는다 — 11/27 시험에서 「유료 광고보다 먼저 할 일」 같은 글이 잘못 걸렸다.
-// 대가 표시는 이 문장 꼴로 쓴다: "○○와 협업해 작성한 글입니다" / "소정의 원고료를 받아 작성했습니다"
-const PROMO_MARK = /원고료를 받|소정의 원고료|대가를 받고 작성|대가를 받아 작성|협업해 작성한 글|협업하여 작성한 글/;
+// 대가 표시는 이 문장 꼴로 쓴다: "○○와 협업해 작성한 글입니다" / "소정의 원고료를 받아 작성했습니다" / "[원고료 지원] 이 글은 원고료를 지원받아 작성했습니다"
+// 마지막 꼴은 2027-01-01 추가 — 11/30 글 1편이 걸리지 않아 홈페이지에 실려 있었다 (노트에는 대괄호 앞에 역슬래시가 붙는다)
+const PROMO_MARK = /원고료를 (?:지원 ?)?받|\[원고료 지원\\?\]|소정의 원고료|대가를 받고 작성|대가를 받아 작성|협업해 작성한 글|협업하여 작성한 글/;
 const isPromo = (body) => PROMO_MARK.test(body.split(/\r?\n/).filter((l) => l.trim()).slice(0, 15).join('\n'));
 
 rmSync(OUT, { recursive: true, force: true });

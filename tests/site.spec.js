@@ -485,8 +485,9 @@ test('칼럼 수는 어디서나 같은 값(블로그+브런치)', async ({ page
 });
 
 // 2026-10-11: 블로그 공지글은 글 목록·검색·칼럼 수에 넣지 않는다 (scripts/blog-notices.json)
-test('블로그 공지글은 홈페이지 글에 없다', async ({ page }) => {
-  const notices = JSON.parse(readFileSync('scripts/blog-notices.json', 'utf8'));
+// 2026-11-27: 대가를 받고 쓴 글도 같다 (scripts/blog-promo.json)
+test('블로그 공지글·대가를 받고 쓴 글은 홈페이지 글에 없다', async ({ page }) => {
+  const notices = ['scripts/blog-notices.json', 'scripts/blog-promo.json'].flatMap((f) => JSON.parse(readFileSync(f, 'utf8')));
   const search = readFileSync('public/search.json', 'utf8');
   for (const n of notices) {
     expect(posts.some((p) => p.id === n.logNo)).toBeFalsy();
